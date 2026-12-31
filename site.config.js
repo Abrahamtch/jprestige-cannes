@@ -18,14 +18,6 @@ export const SITE_CONFIG = {
     currencySymbol: "€",
   },
 
-  hero: {
-    headline: "Vous louez celle que vous voyez.",
-    subheadline:
-      "Trois voitures à Cannes, pas de « modèle similaire ». Choisissez la vôtre ici, retrouvez la même au garage, au prix affiché.",
-    garageLinkLabel: "Ou entrez au garage pour les voir toutes les trois",
-    rotateHint: "Faites-la tourner",
-  },
-
   manifesto: {
     words: [
       "Souvent,", "la", "photo", "montre", "une", "voiture", "et", "l'agence", "en", "livre", "une", "autre.",
@@ -45,6 +37,7 @@ export const SITE_CONFIG = {
       dailyRate: 900,
       weeklyRate: 5400,
       monthlyRate: 19500,
+      consumptionL100: 10.8,
       caution: "5 000 €",
       minAge: "28 ans",
       garageDescription:
@@ -59,12 +52,12 @@ export const SITE_CONFIG = {
         trunk: "772 litres · 5 places",
       },
       images: {
-        heroFront: "assets/images/hero-cayenne-front.jpg",
-        heroSide: "assets/images/hero-cayenne-side.jpg",
-        heroDetail: "assets/images/macro-rear-lightbar.jpg",
-        heroLed: "assets/images/hero-cayenne-led.jpg",
-        profile: "assets/images/profile-cayenne.jpg",
-        macro: "assets/images/macro-cayenne-grille.jpg",
+        heroFront: "assets/images/hero-cayenne-front.webp",
+        heroSide: "assets/images/hero-cayenne-side.webp",
+        heroDetail: "assets/images/macro-rear-lightbar.webp",
+        heroLed: "assets/images/hero-cayenne-led.webp",
+        profile: "assets/images/profile-cayenne.webp",
+        macro: "assets/images/macro-cayenne-grille.webp",
       },
       garagePinPosition: { x: 78, y: 40 },
     },
@@ -79,6 +72,7 @@ export const SITE_CONFIG = {
       dailyRate: 250,
       weeklyRate: 1500,
       monthlyRate: 5400,
+      consumptionL100: 5.8,
       caution: "2 500 €",
       minAge: "25 ans",
       garageDescription:
@@ -93,12 +87,12 @@ export const SITE_CONFIG = {
         trunk: "540 litres · 5 places",
       },
       images: {
-        heroFront: "assets/images/hero-classee-front.jpg",
-        heroSide: "assets/images/hero-classee-side.jpg",
-        heroDetail: "assets/images/macro-classee-grille.jpg",
-        heroLed: "assets/images/hero-classee-led.jpg",
-        profile: "assets/images/profile-classee.jpg",
-        macro: "assets/images/macro-classee-grille.jpg",
+        heroFront: "assets/images/hero-classee-front.webp",
+        heroSide: "assets/images/hero-classee-side.webp",
+        heroDetail: "assets/images/macro-classee-grille.webp",
+        heroLed: "assets/images/hero-classee-led.webp",
+        profile: "assets/images/profile-classee.webp",
+        macro: "assets/images/macro-classee-grille.webp",
       },
       garagePinPosition: { x: 20, y: 43 },
     },
@@ -113,6 +107,7 @@ export const SITE_CONFIG = {
       dailyRate: 490,
       weeklyRate: 2940,
       monthlyRate: 10500,
+      consumptionL100: 7.1,
       caution: "3 500 €",
       minAge: "25 ans",
       garageDescription:
@@ -127,12 +122,12 @@ export const SITE_CONFIG = {
         trunk: "385 litres · 4 places",
       },
       images: {
-        heroFront: "assets/images/hero-cle-front.jpg",
-        heroSide: "assets/images/hero-cle-side.jpg",
-        heroDetail: "assets/images/macro-cabin-cognac.jpg",
-        heroLed: "assets/images/hero-cle-led.jpg",
-        profile: "assets/images/profile-cle.jpg",
-        macro: "assets/images/macro-cle-light.jpg",
+        heroFront: "assets/images/hero-cle-front.webp",
+        heroSide: "assets/images/hero-cle-side.webp",
+        heroDetail: "assets/images/macro-cabin-cognac.webp",
+        heroLed: "assets/images/hero-cle-led.webp",
+        profile: "assets/images/profile-cle.webp",
+        macro: "assets/images/macro-cle-light.webp",
       },
       garagePinPosition: { x: 50, y: 44 },
     },
@@ -175,22 +170,22 @@ export const SITE_CONFIG = {
     {
       vehicle: "Cayenne",
       caption: "Quatre points LED dans l'optique avant. On la reconnaît dans le rétroviseur.",
-      image: "assets/images/macro-cayenne-grille.jpg",
+      image: "assets/images/macro-cayenne-grille.webp",
     },
     {
       vehicle: "CLE Cabriolet",
       caption: "Un trait de lumière net au-dessus de la calandre étoilée.",
-      image: "assets/images/macro-cle-light.jpg",
+      image: "assets/images/macro-cle-light.webp",
     },
     {
       vehicle: "CLE Cabriolet",
       caption: "Quatre places, sellerie cuir cognac.",
-      image: "assets/images/macro-cabin-cognac.jpg",
+      image: "assets/images/macro-cabin-cognac.webp",
     },
     {
       vehicle: "Cayenne",
       caption: "Le feu arrière court d'une aile à l'autre, au-dessus de la quadruple sortie.",
-      image: "assets/images/macro-rear-lightbar.jpg",
+      image: "assets/images/macro-rear-lightbar.webp",
     },
   ],
 
@@ -198,56 +193,62 @@ export const SITE_CONFIG = {
     {
       id: "antibes",
       name: "Cap d'Antibes",
+      distanceKm: 12,
       distance: "12 km",
       duration: "22 min",
-      fuelRoundTrip: "1,8 litre aller-retour",
+      isOneWay: false,
       summary:
         "Le sentier du littoral et les criques de la Garoupe. À vingt minutes du garage, idéal pour le premier tour de roue.",
     },
     {
       id: "saint-paul",
       name: "Saint-Paul-de-Vence",
+      distanceKm: 28,
       distance: "28 km",
       duration: "38 min",
-      fuelRoundTrip: "4,2 litres aller-retour",
+      isOneWay: false,
       summary:
         "Les remparts et la Fondation Maeght. Une route calme dans l'arrière-pays, comptez une demi-journée sur place.",
     },
     {
       id: "eze",
       name: "Èze-Village",
+      distanceKm: 44,
       distance: "44 km",
       duration: "48 min",
-      fuelRoundTrip: "6,5 litres aller-retour",
+      isOneWay: false,
       summary:
         "La Moyenne Corniche au-dessus de la mer. Arrêtez-vous au village avant de redescendre vers Beaulieu.",
     },
     {
       id: "monaco",
       name: "Monaco",
+      distanceKm: 52,
       distance: "52 km",
       duration: "55 min",
-      fuelRoundTrip: "7,8 litres aller-retour",
+      isOneWay: false,
       summary:
         "Le Rocher, le Port Hercule et la place du Casino. Moins d'une heure par l'A8 ou la côte.",
     },
     {
       id: "saint-tropez",
       name: "Saint-Tropez",
+      distanceKm: 76,
       distance: "76 km",
       duration: "1 h 25",
-      fuelRoundTrip: "11,4 litres aller-retour",
+      isOneWay: false,
       summary:
         "La Corniche d'Or par les roches rouges de l'Estérel, puis le golfe. Partez tôt le matin pour profiter de la route.",
     },
     {
       id: "courchevel",
       name: "Courchevel",
+      distanceKm: 415,
       distance: "415 km",
       duration: "5 h 15",
-      fuelRoundTrip: "44,8 litres l'aller",
+      isOneWay: true,
       summary:
-        "De la côte aux stations de Tarentaise dans la journée. La Cayenne fait le trajet sur un seul plein.",
+        "De la côte aux stations de Tarentaise dans la journée. Le trajet se fait sur un seul plein.",
     },
   ],
 

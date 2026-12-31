@@ -63,6 +63,28 @@ a {
   text-decoration: none;
 }
 
+:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 400;
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--navy);
+  color: #FFFFFF;
+  font-size: 0.86rem;
+  transition: top 0.2s ease;
+}
+
+.skip-link:focus {
+  top: 16px;
+}
+
 .container {
   width: min(1200px, 100% - 48px);
   margin-inline: auto;
@@ -1735,11 +1757,53 @@ a {
 }
 
 .inline-select-wrap,
-.inline-input-wrap {
+.inline-input-wrap,
+.inline-date-field {
   display: inline-flex;
   align-items: baseline;
   position: relative;
   margin-inline: 2px;
+}
+
+.inline-date-field {
+  cursor: pointer;
+}
+
+.inline-date-display {
+  display: inline-block;
+  border-bottom: 1.5px solid rgba(29, 71, 122, 0.35);
+  color: var(--navy);
+  font-weight: 400;
+  padding: 0 20px 2px 2px;
+  transition: border-color 0.2s ease;
+  white-space: nowrap;
+}
+
+.inline-date-field::after {
+  content: "⌄";
+  position: absolute;
+  right: 2px;
+  bottom: 6px;
+  font-size: 0.7em;
+  color: var(--navy);
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.inline-date-field:hover .inline-date-display,
+.inline-date-field:focus-within .inline-date-display {
+  border-bottom-color: var(--navy);
+}
+
+.inline-date-field input[type="date"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
 }
 
 .natural-sentence select,
@@ -1773,12 +1837,6 @@ a {
   color: var(--navy);
   pointer-events: none;
   opacity: 0.7;
-}
-
-.natural-sentence input[type="date"] {
-  padding-right: 4px;
-  font-size: 0.82em;
-  font-variant-numeric: tabular-nums;
 }
 
 .natural-sentence input[type="text"] {
@@ -1988,8 +2046,33 @@ a {
   }
 }
 
+@media (max-height: 780px) and (min-width: 721px) {
+  .hero-header {
+    padding-top: 72px;
+  }
+
+  .hero-title {
+    font-size: clamp(2rem, 4.1vw, 3.35rem);
+  }
+
+  .hero-subtitle {
+    margin-top: 10px;
+    font-size: 0.88rem;
+  }
+
+  .hero-orbit-cue {
+    bottom: 88px;
+  }
+
+  .hero-fleet-bar {
+    padding-top: 12px;
+    padding-bottom: 16px;
+  }
+}
+
 @media (max-width: 720px) {
-  .hide-sm {
+  .hide-sm,
+  .hide-xs {
     display: none;
   }
 
@@ -2000,12 +2083,18 @@ a {
 
   .site-nav__inner {
     justify-content: space-between;
-    gap: 10px;
-    padding: 6px 8px 6px 16px;
+    gap: 8px;
+    padding: 6px 8px 6px 14px;
   }
 
   .site-nav__links {
-    display: none;
+    display: flex;
+    gap: 2px;
+  }
+
+  .nav-link {
+    padding: 6px 10px;
+    font-size: 0.8rem;
   }
 
   .hero-wrapper {
@@ -2029,6 +2118,12 @@ a {
 
   .hero-fleet-indicator {
     display: none;
+  }
+
+  .garage-pin {
+    min-height: auto;
+    padding-top: 64px;
+    padding-bottom: 48px;
   }
 
   .macro-grid {

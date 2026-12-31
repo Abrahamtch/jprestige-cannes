@@ -4,24 +4,58 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>JPrestige, location de voitures à Cannes</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231D477A'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23FFFFFF' font-family='sans-serif' font-size='26' font-weight='400'%3EJP%3C/text%3E%3C/svg%3E" />
   <meta name="description" content="Vous louez celle que vous voyez. Trois voitures à Cannes : Mercedes Classe E, CLE Cabriolet et Porsche Cayenne. Prix écrits, état des lieux partagé." />
+  <meta name="theme-color" content="#1B3349" />
+
+  <!-- OpenGraph / Partage social -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="fr_FR" />
+  <meta property="og:site_name" content="JPrestige Cannes" />
+  <meta property="og:title" content="JPrestige — Vous louez celle que vous voyez." />
+  <meta property="og:description" content="Trois voitures à Cannes, pas de « modèle similaire ». Mercedes Classe E, CLE Cabriolet et Porsche Cayenne au tarif affiché." />
+  <meta property="og:image" content="https://jprestige-cannes.netlify.app/assets/images/corniche-beauty.webp" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231D477A'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23FFFFFF' font-family='sans-serif' font-size='26' font-weight='400'%3EJP%3C/text%3E%3C/svg%3E" />
+  <link rel="preload" as="image" href="assets/images/hero-cayenne-front.webp" fetchpriority="high" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Plus+Jakarta+Sans:wght@200;300;400;500&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="styles.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "AutoRental",
+    "name": "JPrestige",
+    "url": "https://jprestige-cannes.netlify.app",
+    "telephone": "+33686157233",
+    "email": "contact@jprestige.fr",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "12 Chemin des Arbousiers",
+      "addressLocality": "Cannes",
+      "postalCode": "06400",
+      "addressCountry": "FR"
+    },
+    "areaServed": ["Cannes", "Antibes", "Nice", "Monaco", "Saint-Tropez"],
+    "priceRange": "250€ - 900€ / jour"
+  }
+  </script>
 </head>
 <body>
+  <a href="#main-content" class="skip-link">Aller au contenu</a>
+
   <!-- Navigation flottante -->
   <header class="site-nav is-dark" id="site-nav" role="banner">
     <div class="site-nav__inner">
       <a href="#accueil" class="site-nav__brand">JPrestige</a>
       <nav class="site-nav__links" aria-label="Navigation principale">
-        <a href="#accueil" class="nav-link is-active" data-section="accueil">Accueil</a>
+        <a href="#accueil" class="nav-link is-active hide-xs" data-section="accueil">Accueil</a>
         <a href="#flotte" class="nav-link" data-section="flotte">Flotte</a>
-        <a href="#trajet" class="nav-link" data-section="trajet">Trajet</a>
+        <a href="#trajet" class="nav-link hide-xs" data-section="trajet">Trajet</a>
         <a href="#tarifs" class="nav-link" data-section="tarifs">Tarifs</a>
       </nav>
       <a href="#reserver" class="site-nav__cta">Réserver</a>
@@ -35,7 +69,7 @@
     <section class="hero-wrapper" id="accueil" data-nav-theme="dark">
       <div class="hero-studio" id="hero-studio">
         <div class="hero-studio__blackout" id="hero-blackout" aria-hidden="true">
-          <img id="hero-led-img" src="assets/images/hero-cayenne-led.jpg" alt="" />
+          <img id="hero-led-img" src="assets/images/hero-cayenne-led.webp" alt="" width="1344" height="756" decoding="async" />
         </div>
 
         <div class="hero-header">
@@ -51,22 +85,32 @@
             <img
               id="hero-car-front"
               class="hero-car-img is-visible"
-              src="assets/images/hero-cayenne-front.jpg"
+              src="assets/images/hero-cayenne-front.webp"
               alt="Porsche Cayenne Bleu Nuit Métallisé"
+              width="1344"
+              height="756"
+              fetchpriority="high"
+              decoding="async"
               draggable="false"
             />
             <img
               id="hero-car-side"
               class="hero-car-img"
-              src="assets/images/hero-cayenne-side.jpg"
+              src="assets/images/hero-cayenne-side.webp"
               alt="Porsche Cayenne — profil"
+              width="1344"
+              height="756"
+              decoding="async"
               draggable="false"
             />
             <img
               id="hero-car-detail"
               class="hero-car-img"
-              src="assets/images/macro-rear-lightbar.jpg"
+              src="assets/images/macro-rear-lightbar.webp"
               alt="Porsche Cayenne — arrière"
+              width="1120"
+              height="700"
+              decoding="async"
               draggable="false"
             />
           </div>
@@ -81,9 +125,9 @@
               <span>Faites-la tourner</span>
             </button>
             <div class="hero-angle-dots" role="tablist" aria-label="Angles de vue">
-              <button type="button" class="angle-dot is-active" data-angle="0" aria-label="Vue avant"></button>
-              <button type="button" class="angle-dot" data-angle="1" aria-label="Vue profil"></button>
-              <button type="button" class="angle-dot" data-angle="2" aria-label="Vue détail"></button>
+              <button type="button" class="angle-dot is-active" data-angle="0" role="tab" aria-selected="true" aria-label="Vue avant"></button>
+              <button type="button" class="angle-dot" data-angle="1" role="tab" aria-selected="false" aria-label="Vue profil"></button>
+              <button type="button" class="angle-dot" data-angle="2" role="tab" aria-selected="false" aria-label="Vue détail"></button>
             </div>
           </div>
         </div>
@@ -124,10 +168,13 @@
         <div class="garage-viewport" id="garage-viewport">
           <div class="garage-interior-layer" id="garage-interior-layer">
             <img
-              src="assets/images/garage-interior-wide.jpg"
+              src="assets/images/garage-interior-wide.webp"
               alt="Garage JPrestige à Cannes"
               class="garage-interior-img"
               id="garage-interior-img"
+              width="1344"
+              height="756"
+              decoding="async"
             />
             <div class="garage-pins-overlay" id="garage-pins-overlay"></div>
           </div>
@@ -135,14 +182,17 @@
           <div class="garage-facade-rig" id="garage-facade-rig">
             <div class="garage-door-aperture">
               <div class="garage-door-panel" id="garage-door-panel">
-                <img src="assets/images/garage-door-panel.jpg" alt="" aria-hidden="true" />
+                <img src="assets/images/garage-door-panel.webp" alt="" aria-hidden="true" width="671" height="305" decoding="async" />
               </div>
               <div class="garage-door-shadow" id="garage-door-shadow" aria-hidden="true"></div>
             </div>
             <img
-              src="assets/images/garage-facade-frame.png"
+              src="assets/images/garage-facade-frame.webp"
               alt="Façade du garage JPrestige à Cannes"
               class="garage-facade-frame"
+              width="1344"
+              height="756"
+              decoding="async"
             />
           </div>
         </div>
@@ -181,9 +231,13 @@
           <div class="blueprint-car-frame">
             <img
               id="blueprint-car-img"
-              src="assets/images/profile-classee.jpg"
+              src="assets/images/profile-classee.webp"
               alt="Profil Mercedes-Benz Classe E"
               class="blueprint-car-img"
+              width="1344"
+              height="756"
+              loading="lazy"
+              decoding="async"
             />
           </div>
 
@@ -227,9 +281,13 @@
 
         <div class="cockpit-frame" id="cockpit-frame">
           <img
-            src="assets/images/cockpit-pov.jpg"
+            src="assets/images/cockpit-pov.webp"
             alt="Vue depuis le volant face à la Corniche d'Or"
             class="cockpit-img"
+            width="1344"
+            height="756"
+            loading="lazy"
+            decoding="async"
           />
           <div class="cockpit-screen-readout" aria-live="polite">
             <span class="cockpit-screen-dest" id="gps-dest-name">Cap d'Antibes</span>
@@ -243,7 +301,7 @@
           <div class="destination-pills" id="destination-pills" role="tablist" aria-label="Destinations"></div>
           <div class="destination-readout">
             <p class="dest-summary" id="dest-summary"></p>
-            <span class="dest-fuel-value" id="dest-fuel-value">1,8 litre aller-retour</span>
+            <span class="dest-fuel-value" id="dest-fuel-value"></span>
           </div>
         </div>
       </div>
@@ -262,10 +320,14 @@
         </div>
         <div class="corniche-media-wrap">
           <img
-            src="assets/images/corniche-beauty.jpg"
+            src="assets/images/corniche-beauty.webp"
             alt="Porsche Cayenne sur la Corniche d'Or"
             class="corniche-img"
             id="corniche-img"
+            width="1344"
+            height="756"
+            loading="lazy"
+            decoding="async"
           />
         </div>
       </div>
@@ -310,9 +372,13 @@
 
             <div class="topdown-stage" id="topdown-stage">
               <img
-                src="assets/images/topdown-cayenne.jpg"
+                src="assets/images/topdown-cayenne.webp"
                 alt="Vue de dessus de la Porsche Cayenne"
                 class="topdown-img"
+                width="864"
+                height="1152"
+                loading="lazy"
+                decoding="async"
               />
             </div>
 
@@ -479,10 +545,14 @@
 
         <div class="exit-media-wrap">
           <img
-            src="assets/images/garage-exit-open.jpg"
+            src="assets/images/garage-exit-open.webp"
             alt="Porsche Cayenne vue de dos face à la sortie du garage"
             class="exit-img"
             id="exit-img"
+            width="1344"
+            height="756"
+            loading="lazy"
+            decoding="async"
           />
         </div>
 
@@ -494,12 +564,14 @@
                 <select id="form-vehicle" aria-label="Voiture"></select>
               </span>
               <span>du</span>
-              <span class="inline-input-wrap">
+              <span class="inline-date-field" id="start-date-field">
+                <span class="inline-date-display" id="form-start-display">choisir</span>
                 <input type="date" id="form-start-date" aria-label="Date de départ" />
               </span>
               <br class="hide-sm" />
               <span>au</span>
-              <span class="inline-input-wrap">
+              <span class="inline-date-field" id="end-date-field">
+                <span class="inline-date-display" id="form-end-display">choisir</span>
                 <input type="date" id="form-end-date" aria-label="Date de retour" />
               </span>
               <span>, à récupérer</span>
@@ -532,7 +604,7 @@
 
           <aside class="summary-card" aria-label="Récapitulatif">
             <div class="summary-card__vehicle">
-              <img id="summary-thumb" src="assets/images/profile-cayenne.jpg" alt="" />
+              <img id="summary-thumb" src="assets/images/profile-cayenne.webp" alt="" width="1344" height="756" loading="lazy" decoding="async" />
               <div>
                 <strong id="summary-model">Porsche Cayenne</strong>
                 <span id="summary-color">Bleu Nuit Métallisé</span>
@@ -611,9 +683,9 @@
     </div>
   </footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js" defer></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>
