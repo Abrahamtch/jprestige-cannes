@@ -1,18 +1,19 @@
 import { SITE_CONFIG } from "./site.config.js";
-import { Hero360Engine } from "./hero360.js";
+import { Showroom3DEngine } from "./hero360.js";
 
 // ============================================================================
-// ÉTAT PARTAGÉ
+// ÉTAT PARTAGÉ DE L'APPLICATION
 // ============================================================================
 const state = {
-  vehicleId: "cayenne",
+  heroVehicleId: "porsche-911",
+  vehicleId: "porsche-911",
+  paintId: "argent-gt",
   days: 3,
   chauffeur: false,
   pickupId: "garage",
   scopeId: "cote-azur",
   itineraryId: "antibes",
   activeInspectionId: "front",
-  heroAngleMode: 0,
 };
 
 const prefersReducedMotion =
@@ -20,6 +21,7 @@ const prefersReducedMotion =
 
 let lenis = null;
 let garageScrollTrigger = null;
+let showroom3D = null;
 
 // ============================================================================
 // UTILITAIRES
@@ -30,14 +32,24 @@ const getVehicle = (id) =>
 const getPickup = (id) =>
   SITE_CONFIG.pickupPoints.find((p) => p.id === id) || SITE_CONFIG.pickupPoints[0];
 
-const formatEuro = (amount) =>
-  `${Math.round(amount).toLocaleString("fr-FR")} €`;
+const getSwatchByHex = (hex) =>
+  SITE_CONFIG.paintSwatches.find((s) => s.hex.toLowerCase() === (hex || "").toLowerCase()) ||
+  SITE_CONFIG.paintSwatches[0];
+
+const formatEuro = (amount) => `${Math.round(amount).toLocaleString("fr-FR")} €`;
 
 function formatDateFrench(isoStr) {
   if (!isoStr) return "choisir";
   const d = new Date(`${isoStr}T09:00:00`);
   if (Number.isNaN(d.getTime())) return isoStr;
   return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+}
+
+function toISODate(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
 }
 
 function calculateVehiclePrice(vehicle, days) {
@@ -60,15 +72,7 @@ function calculateVehiclePrice(vehicle, days) {
   }
 
   total = Math.round(total / 10) * 10;
-  const perDay = Math.round(total / d);
-  return { total, perDay };
-}
-
-function toISODate(date) {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+  return { total, perDay: Math.round(total / d) };
 }
 
 function scrollToTarget(selector) {
@@ -81,40 +85,21 @@ function scrollToTarget(selector) {
   }
 }
 
-function preloadHeroAssets() {
-  const urls = new Set();
-  SITE_CONFIG.vehicles.forEach((v) => {
-    urls.add(v.images.heroFront);
-    urls.add(v.images.heroSide);
-    urls.add(v.images.heroDetail);
-    urls.add(v.images.heroLed);
-  });
-  const run = () => {
-    urls.forEach((src) => {
-      const img = new Image();
-      img.decoding = "async";
-      img.src = src;
-    });
-  };
-  if ("requestIdleCallback" in window) {
-    window.requestIdleCallback(run, { timeout: 1500 });
-  } else {
-    setTimeout(run, 400);
-  }
-}
-
-// Central vehicle change broadcast so Hero, Configurator, Routes & Form stay in lockstep
 function setSelectedVehicle(vehicleId, options = {}) {
-  const { flashHero = false, animateBlueprint = false } = options;
-  state.vehicleId = getVehicle(vehicleId).id;
-  if (window.__syncHeroVehicle) window.__syncHeroVehicle(state.vehicleId, flashHero);
-  if (window.__syncConfigurator) window.__syncConfigurator(animateBlueprint);
+  const { syncHero3D = false } = options;
+  const v = getVehicle(vehicleId);
+  state.vehicleId = v.id;
+
+  if (syncHero3D && v.collection === "supercar" && window.__selectHeroSupercar) {
+    window.__selectHeroSupercar(v.id);
+  }
+  if (window.__syncConfigurator) window.__syncConfigurator();
   if (window.__updateItineraryFuel) window.__updateItineraryFuel();
   syncBookingFormFromState(false);
 }
 
 // ============================================================================
-// 1. SCROLL FLUIDE & EN-TÊTE ADAPTATIF
+// 1. SCROLL FLUIDE, NAVIGATION & CHORÉGRAPHIE GSAP
 // ============================================================================
 function initSmoothScroll() {
   if (window.gsap && window.ScrollTrigger) {
@@ -123,7 +108,7 @@ function initSmoothScroll() {
 
   if (window.Lenis && !prefersReducedMotion) {
     lenis = new window.Lenis({
-      duration: 1.1,
+      duration: 1.08,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
     });
@@ -157,263 +142,313 @@ function initSmoothScroll() {
   });
 
   if (window.ScrollTrigger) {
-    window.addEventListener("load", () => window.ScrollTrigger.refresh());
+    const alignHash = () => {
+      window.ScrollTrigger.refresh();
+      if (window.location.hash) {
+        const target = document.querySelector(window.location.hash);
+        if (target) {
+          if (lenis) {
+            lenis.scrollTo(target, { offset: -20, immediate: true });
+          } else {
+            const top = target.getBoundingClientRect().top + window.scrollY - 20;
+            window.scrollTo(0, Math.max(0, top));
+          }
+          window.ScrollTrigger.refresh();
+        }
+      }
+    };
+    window.addEventListener("load", () => setTimeout(alignHash, 100));
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => window.ScrollTrigger.refresh());
+      document.fonts.ready.then(() => setTimeout(alignHash, 150));
     }
   }
 }
 
 function initTopbar() {
-  const bar = document.getElementById("topbar");
   const links = Array.from(document.querySelectorAll(".topbar__link"));
-  const sections = Array.from(
-    document.querySelectorAll("section[data-topbar-theme], footer[data-topbar-theme]")
-  );
+  const sections = Array.from(document.querySelectorAll("section[id]"));
 
-  function updateTopbar() {
-    const probeY = 44;
-    let theme = "light";
-    let activeId = "accueil";
-
+  function updateActiveNav() {
+    const probeY = 120;
+    let activeId = "showroom";
     for (const sec of sections) {
       const rect = sec.getBoundingClientRect();
       if (rect.top <= probeY && rect.bottom >= probeY) {
-        theme = sec.dataset.topbarTheme || "light";
-        if (sec.id) activeId = sec.id;
+        activeId = sec.id;
         break;
       }
     }
-
-    bar.classList.toggle("is-over-dark", theme === "dark");
-
     const map = {
-      collection: "collection",
-      matieres: "collection",
+      showroom: "showroom",
+      maison: "showroom",
+      garage: "garage",
       simulateur: "simulateur",
+      experience: "simulateur",
       conciergerie: "conciergerie",
-      itineraires: "itineraires",
+      questions: "conciergerie",
+      demande: "conciergerie",
     };
-    const mapped = map[activeId] || "";
+    const mapped = map[activeId] || "showroom";
     links.forEach((l) => l.classList.toggle("is-active", l.dataset.section === mapped));
   }
 
-  window.addEventListener("scroll", updateTopbar, { passive: true });
-  if (lenis) lenis.on("scroll", updateTopbar);
-  updateTopbar();
+  window.addEventListener("scroll", updateActiveNav, { passive: true });
+  if (lenis) lenis.on("scroll", updateActiveNav);
+  updateActiveNav();
+}
+
+function initScrollChoreography() {
+  if (!window.gsap || !window.ScrollTrigger || prefersReducedMotion) return;
+
+  // Faisceau lumineux champagne scrubbé au scroll
+  const beam = document.getElementById("beam-fill");
+  if (beam) {
+    window.gsap.fromTo(
+      beam,
+      { xPercent: -100 },
+      {
+        xPercent: 320,
+        ease: "none",
+        scrollTrigger: {
+          trigger: "#maison",
+          start: "top 90%",
+          end: "bottom 15%",
+          scrub: true,
+        },
+      }
+    );
+  }
+
+  // Révélations éditoriales sobres (jamais masquer si déjà au-dessus du scroll initial ou hash)
+  const hasInitialHash = Boolean(window.location.hash);
+  if (!hasInitialHash) {
+    document.querySelectorAll('[data-reveal="up"]').forEach((el) => {
+      window.gsap.from(el, {
+        y: 28,
+        opacity: 0,
+        duration: 0.78,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: el,
+          start: "top 92%",
+          once: true,
+          fastScrollEnd: true,
+        },
+      });
+    });
+
+    const metrics = document.querySelectorAll(".maison-metric");
+    if (metrics.length) {
+      window.gsap.from(metrics, {
+        x: 26,
+        opacity: 0,
+        duration: 0.68,
+        stagger: 0.12,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: "#maison-metrics",
+          start: "top 90%",
+          once: true,
+          fastScrollEnd: true,
+        },
+      });
+    }
+  }
+
+  // Parallaxe panoramique Estérel & départ
+  ["#corniche-img", "#exit-img"].forEach((selector) => {
+    const el = document.querySelector(selector);
+    if (!el) return;
+    window.gsap.fromTo(
+      el,
+      { yPercent: -6 },
+      {
+        yPercent: 6,
+        ease: "none",
+        scrollTrigger: {
+          trigger: el.parentElement,
+          start: "top bottom",
+          end: "bottom top",
+          scrub: true,
+        },
+      }
+    );
+  });
 }
 
 // ============================================================================
-// 2. CHAPITRE 1 — HERO SHOWROOM + MOTEUR 360° HYBRIDE
+// 2. CHAPITRE 1 — HERO SHOWROOM 3D TEMPS RÉEL
 // ============================================================================
-function initHero() {
-  const tabsWrap = document.getElementById("hero-fleet-tabs");
-  const leadEl = document.getElementById("hero-vehicle-lead");
-  const reserveBtn = document.getElementById("hero-reserve-btn");
-  const blackout = document.getElementById("hero-blackout");
-  const ledImg = document.getElementById("hero-led-img");
-  const carFront = document.getElementById("hero-car-front");
-  const carSide = document.getElementById("hero-car-side");
-  const carDetail = document.getElementById("hero-car-detail");
-  const stage = document.getElementById("hero-stage");
-  const rig = document.getElementById("hero-3d-rig");
-  const canvasEl = document.getElementById("hero-turntable-canvas");
-  const webglEl = document.getElementById("hero-webgl-stage");
-  const cue360 = document.getElementById("hero-360-label");
-  const viewsBar = document.getElementById("hero-views-bar");
-  const viewBtns = Array.from(document.querySelectorAll(".hero-view-btn"));
+function initHero3D() {
+  const stageEl = document.getElementById("hero-webgl-stage");
+  const loaderEl = document.getElementById("hero-3d-loader");
+  const loaderText = document.getElementById("hero-loader-text");
+  const specLine = document.getElementById("hero-spec-line");
+  const dragCue = document.getElementById("hero-drag-cue");
+  const tabsWrap = document.getElementById("hero-supercar-tabs");
+  const swatchesWrap = document.getElementById("paint-swatches");
+  const paintNameEl = document.getElementById("paint-active-name");
+  const camWrap = document.getElementById("camera-presets");
+  const studioBtn = document.getElementById("atmo-studio-btn");
+  const nightBtn = document.getElementById("atmo-night-btn");
+  const simBtn = document.getElementById("hero-simulate-btn");
 
-  let currentHeroMode = "studio";
+  const supercars = SITE_CONFIG.supercarOrder.map(getVehicle);
 
-  const engine360 = new Hero360Engine({
-    stageEl: stage,
-    rigEl: rig,
-    canvasEl,
-    webglContainerEl: webglEl,
-    reducedMotion: prefersReducedMotion,
-    onModeChange: (mode) => {
-      currentHeroMode = mode;
-      const isTrue360 = mode === "glb" || mode === "sequence";
-      cue360.hidden = !isTrue360;
-      viewsBar.hidden = isTrue360;
-    },
-  });
-
-  SITE_CONFIG.vehicles.forEach((v) => {
+  // Onglets des 3 supercars 3D
+  supercars.forEach((v) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    const active = v.id === state.vehicleId;
-    btn.className = `fleet-tab${active ? " is-active" : ""}`;
+    const active = v.id === state.heroVehicleId;
+    btn.className = `supercar-tab${active ? " is-active" : ""}`;
     btn.dataset.vehicleId = v.id;
     btn.setAttribute("role", "tab");
     btn.setAttribute("aria-selected", String(active));
     btn.innerHTML = `
-      <div class="fleet-tab__top">
-        <span class="fleet-tab__name">${v.shortName}</span>
-        <span class="fleet-tab__price">${formatEuro(v.dailyRate)} / j</span>
+      <div class="supercar-tab__top">
+        <span class="supercar-tab__name">${v.name}</span>
+        <span class="supercar-tab__price">${formatEuro(v.dailyRate)} / j</span>
       </div>
-      <span class="fleet-tab__meta">${v.category}</span>
+      <span class="supercar-tab__meta">${v.category}</span>
     `;
-    btn.addEventListener("click", () =>
-      setSelectedVehicle(v.id, { flashHero: true, animateBlueprint: false })
-    );
+    btn.addEventListener("click", () => {
+      selectHeroSupercar(v.id);
+      setSelectedVehicle(v.id, { syncHero3D: false });
+    });
     tabsWrap.appendChild(btn);
   });
 
-  // 0% idle CPU rig swipe
-  let targetShift = 0;
-  let currentShift = 0;
-  let isDragging = false;
-  let rafId = null;
-  let startX = 0;
-  let dragAccum = 0;
+  // 5 pastilles de teinte carrosserie clearcoat
+  SITE_CONFIG.paintSwatches.forEach((sw) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "swatch-btn";
+    btn.dataset.paintId = sw.id;
+    btn.dataset.hex = sw.hex;
+    btn.style.background = sw.hex;
+    btn.title = sw.label;
+    btn.setAttribute("role", "radio");
+    btn.setAttribute("aria-label", sw.label);
+    btn.addEventListener("click", () => applyPaintSwatch(sw.id, true));
+    swatchesWrap.appendChild(btn);
+  });
 
-  if (!prefersReducedMotion) {
-    rig.style.transform = "translate3d(0px, 0, 0) scale(1.03)";
-  }
-
-  function stepHeroRig() {
-    currentShift += (targetShift - currentShift) * 0.14;
-    if (!prefersReducedMotion) {
-      rig.style.transform = `translate3d(${currentShift.toFixed(2)}px, 0, 0) scale(1.03)`;
-    }
-    if (isDragging || Math.abs(targetShift - currentShift) > 0.05) {
-      rafId = requestAnimationFrame(stepHeroRig);
-    } else {
-      currentShift = targetShift;
-      if (!prefersReducedMotion) {
-        rig.style.transform = `translate3d(${currentShift.toFixed(1)}px, 0, 0) scale(1.03)`;
-      }
-      rafId = null;
-    }
-  }
-
-  function ensureHeroTick() {
-    if (rafId === null) rafId = requestAnimationFrame(stepHeroRig);
-  }
-
-  function loadVehicleAngles(v) {
-    carFront.src = v.images.heroFront;
-    carFront.alt = `${v.name} — trois-quarts avant`;
-    carSide.src = v.images.heroSide;
-    carSide.alt = `${v.name} — profil`;
-    carDetail.src = v.images.heroDetail;
-    carDetail.alt = `${v.name} — détail`;
-  }
-
-  function setAngleMode(mode) {
-    const wrapped = ((mode % 3) + 3) % 3;
-    state.heroAngleMode = wrapped;
-    viewBtns.forEach((b) => {
-      const active = Number(b.dataset.angle) === wrapped;
+  function applyPaintSwatch(paintId, animate = true) {
+    const sw =
+      SITE_CONFIG.paintSwatches.find((s) => s.id === paintId) ||
+      SITE_CONFIG.paintSwatches[0];
+    state.paintId = sw.id;
+    paintNameEl.textContent = sw.label;
+    swatchesWrap.querySelectorAll(".swatch-btn").forEach((b) => {
+      const active = b.dataset.paintId === sw.id;
       b.classList.toggle("is-active", active);
-      b.setAttribute("aria-selected", String(active));
+      b.setAttribute("aria-checked", String(active));
     });
-    carFront.classList.toggle("is-visible", wrapped === 0);
-    carSide.classList.toggle("is-visible", wrapped === 1);
-    carDetail.classList.toggle("is-visible", wrapped === 2);
+    if (showroom3D) showroom3D.setPaintColor(sw.hex, animate);
   }
 
-  stage.addEventListener("pointerdown", (e) => {
-    if (currentHeroMode !== "studio") return;
-    isDragging = true;
-    startX = e.clientX;
-    dragAccum = 0;
-    stage.setPointerCapture(e.pointerId);
-    ensureHeroTick();
+  // Initialisation du moteur Three.js WebGL
+  let preloadedRest = false;
+  try {
+    showroom3D = new Showroom3DEngine({
+      containerEl: stageEl,
+      reducedMotion: prefersReducedMotion,
+      onLoadingChange: (loading, v) => {
+        loaderText.textContent = `Chargement 3D · ${v.name}…`;
+        loaderEl.classList.toggle("is-done", !loading);
+      },
+      onReady: () => {
+        // Ne précharger les 2 autres supercars qu'une fois la première affichée
+        if (!preloadedRest && showroom3D) {
+          preloadedRest = true;
+          showroom3D.preloadVehicles(supercars.filter((v) => v.id !== state.heroVehicleId));
+        }
+      },
+      onUserInteract: () => {
+        dragCue.classList.add("is-faded");
+      },
+      onError: () => {
+        loaderEl.classList.add("is-done");
+      },
+    });
+  } catch {
+    loaderEl.classList.add("is-done");
+  }
+
+  function setActiveCamChip(presetId) {
+    camWrap.querySelectorAll(".hud-chip").forEach((b) => {
+      b.classList.toggle("is-active", b.dataset.preset === presetId);
+    });
+  }
+
+  camWrap.querySelectorAll(".hud-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setActiveCamChip(btn.dataset.preset);
+      dragCue.classList.add("is-faded");
+      if (showroom3D) showroom3D.setCameraPreset(btn.dataset.preset, true);
+    });
   });
 
-  stage.addEventListener("pointermove", (e) => {
-    if (!isDragging || currentHeroMode !== "studio") return;
-    const dx = e.clientX - startX;
-    dragAccum = dx;
-    targetShift = Math.max(-24, Math.min(24, dx * 0.12));
-    ensureHeroTick();
+  studioBtn.addEventListener("click", () => {
+    studioBtn.classList.add("is-active");
+    nightBtn.classList.remove("is-active");
+    if (showroom3D) showroom3D.setAtmosphere("studio");
   });
 
-  const endDrag = () => {
-    if (!isDragging) return;
-    isDragging = false;
-    if (Math.abs(dragAccum) > 60) {
-      setAngleMode(state.heroAngleMode + (dragAccum < 0 ? 1 : -1));
-    }
-    dragAccum = 0;
-    targetShift = 0;
-    ensureHeroTick();
-  };
-  stage.addEventListener("pointerup", endDrag);
-  stage.addEventListener("pointercancel", endDrag);
-
-  stage.addEventListener("keydown", (e) => {
-    if (currentHeroMode !== "studio") return;
-    if (e.key === "ArrowRight") {
-      e.preventDefault();
-      setAngleMode(state.heroAngleMode + 1);
-    } else if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      setAngleMode(state.heroAngleMode - 1);
-    }
+  nightBtn.addEventListener("click", () => {
+    nightBtn.classList.add("is-active");
+    studioBtn.classList.remove("is-active");
+    if (showroom3D) showroom3D.setAtmosphere("night");
   });
 
-  viewBtns.forEach((btn) => {
-    btn.addEventListener("click", () => setAngleMode(Number(btn.dataset.angle)));
-  });
-
-  let t1 = null;
-  let t2 = null;
-  let renderedHeroVehicleId = null;
-
-  function renderHeroVehicle(vehicleId, animateFlash = false) {
+  function selectHeroSupercar(vehicleId) {
     const v = getVehicle(vehicleId);
-    tabsWrap.querySelectorAll(".fleet-tab").forEach((t) => {
+    if (v.collection !== "supercar") return;
+    state.heroVehicleId = v.id;
+
+    tabsWrap.querySelectorAll(".supercar-tab").forEach((t) => {
       const active = t.dataset.vehicleId === v.id;
       t.classList.toggle("is-active", active);
       t.setAttribute("aria-selected", String(active));
     });
-    leadEl.textContent = v.heroLead;
-    reserveBtn.textContent = `Configurer la ${v.shortName}`;
 
-    if (renderedHeroVehicleId === v.id && !animateFlash) return;
-    renderedHeroVehicleId = v.id;
+    specLine.textContent = v.heroTag;
+    simBtn.textContent = `Simuler la ${v.shortName} →`;
+    setActiveCamChip("front34");
 
-    clearTimeout(t1);
-    clearTimeout(t2);
+    const defaultSwatch = getSwatchByHex(v.defaultPaint);
+    applyPaintSwatch(defaultSwatch.id, false);
 
-    if (animateFlash && !prefersReducedMotion) {
-      ledImg.src = v.images.heroLed;
-      blackout.classList.add("is-flashing");
-      t1 = setTimeout(() => {
-        loadVehicleAngles(v);
-        setAngleMode(0);
-        engine360.setVehicle(v);
-        t2 = setTimeout(() => blackout.classList.remove("is-flashing"), 180);
-      }, 220);
-    } else {
-      ledImg.src = v.images.heroLed;
-      blackout.classList.remove("is-flashing");
-      loadVehicleAngles(v);
-      setAngleMode(0);
-      engine360.setVehicle(v);
+    if (showroom3D) {
+      showroom3D.loadVehicle(v, defaultSwatch.hex);
     }
   }
 
-  reserveBtn.addEventListener("click", () => scrollToTarget("#simulateur"));
+  simBtn.addEventListener("click", () => {
+    setSelectedVehicle(state.heroVehicleId, { syncHero3D: false });
+    scrollToTarget("#simulateur");
+  });
 
-  window.__syncHeroVehicle = renderHeroVehicle;
-  renderHeroVehicle(state.vehicleId, false);
+  window.__selectHeroSupercar = selectHeroSupercar;
+  selectHeroSupercar(state.heroVehicleId);
 }
 
 // ============================================================================
-// 3. CHAPITRE 2 — L'ENGAGEMENT
+// 3. CHAPITRE 2 — LA MAISON JPRESTIGE
 // ============================================================================
-function initCommitments() {
-  const wrap = document.getElementById("ethos-metrics");
+function initMaison() {
+  const wrap = document.getElementById("maison-metrics");
   wrap.innerHTML = SITE_CONFIG.commitments
     .map(
       (c) => `
-      <div class="ethos-metric">
-        <strong>${c.figure}</strong>
-        <p>${c.label}</p>
+      <div class="maison-metric">
+        <span class="maison-metric__num">${c.figure}</span>
+        <div class="maison-metric__text">
+          <strong>${c.title}</strong>
+          <p>${c.label}</p>
+        </div>
       </div>
     `
     )
@@ -465,8 +500,8 @@ function initGarage() {
     if (phase === "door") {
       activeGarageVehicleId = null;
       captionEl.textContent = isDesktopPinned
-        ? "Trois places préparées chaque matin avant les premiers départs. Faites défiler pour ouvrir."
-        : "Trois places préparées chaque matin. Touchez la porte pour entrer.";
+        ? "Nos trois grand tourisme préparées chaque matin avant les premiers départs. Faites défiler pour ouvrir."
+        : "Nos trois grand tourisme préparées chaque matin. Touchez la porte pour entrer.";
       priceEl.textContent = "";
       takeBtn.classList.add("is-hidden");
     } else if (phase === "wide") {
@@ -561,9 +596,9 @@ function initGarage() {
 
       const tl = window.gsap.timeline({
         scrollTrigger: {
-          trigger: "#collection",
+          trigger: "#garage",
           start: "top top",
-          end: "+=330%",
+          end: "+=320%",
           pin: "#garage-pin",
           scrub: 0.85,
           anticipatePin: 1,
@@ -584,11 +619,11 @@ function initGarage() {
       tl.to(doorPanel, { yPercent: -102, duration: 0.22, ease: "power1.inOut" }, 0)
         .to(doorShadow, { opacity: 0, duration: 0.18, ease: "none" }, 0.06)
         .to(facadeRig, { scale: 2.75, opacity: 0, duration: 0.16, ease: "power2.in" }, 0.20)
-        .to(interiorImg, { scale: 2.20, xPercent: 56, yPercent: -8, duration: 0.18, ease: "power2.inOut" }, 0.22)
+        .to(interiorImg, { scale: 2.2, xPercent: 56, yPercent: -8, duration: 0.18, ease: "power2.inOut" }, 0.22)
         .to(interiorImg, { scale: 2.24, duration: 0.08, ease: "none" }, 0.40)
         .to(interiorImg, { scale: 2.18, xPercent: 0, yPercent: -8, duration: 0.14, ease: "power2.inOut" }, 0.48)
         .to(interiorImg, { scale: 2.23, duration: 0.07, ease: "none" }, 0.62)
-        .to(interiorImg, { scale: 2.20, xPercent: -56, yPercent: -7, duration: 0.12, ease: "power2.inOut" }, 0.69)
+        .to(interiorImg, { scale: 2.2, xPercent: -56, yPercent: -7, duration: 0.12, ease: "power2.inOut" }, 0.69)
         .to(interiorImg, { scale: 2.24, duration: 0.06, ease: "none" }, 0.81)
         .to(interiorImg, { scale: 1.0, xPercent: 0, yPercent: 0, duration: 0.13, ease: "power2.out" }, 0.87);
 
@@ -607,7 +642,7 @@ function initGarage() {
       updateGarageUI("door");
 
       const st = window.ScrollTrigger.create({
-        trigger: "#collection",
+        trigger: "#garage",
         start: "top 58%",
         once: true,
         onEnter: () => {
@@ -625,7 +660,7 @@ function initGarage() {
 }
 
 // ============================================================================
-// 5. CHAPITRE 4 — CONFIGURATEUR DE SÉJOUR UNIFIÉ
+// 5. CHAPITRE 4 — CONFIGURATEUR DE SÉJOUR SOMBRE & TÉLÉMÉTRIE
 // ============================================================================
 function initConfigurator() {
   const modelTabsWrap = document.getElementById("config-model-tabs");
@@ -637,9 +672,18 @@ function initConfigurator() {
   const minusBtn = document.getElementById("days-minus");
   const plusBtn = document.getElementById("days-plus");
 
-  const carImg = document.getElementById("blueprint-car-img");
-  const heightLabel = document.getElementById("dim-height-label");
+  const catEl = document.getElementById("config-cat");
+  const titleEl = document.getElementById("config-title");
+  const inspect3DBtn = document.getElementById("config-inspect-3d-btn");
+  const supercarKpis = document.getElementById("config-supercar-kpis");
+  const kpiPower = document.getElementById("kpi-power");
+  const kpiAccel = document.getElementById("kpi-accel");
+  const kpiVmax = document.getElementById("kpi-vmax");
+  const gtFrame = document.getElementById("config-gt-frame");
+  const gtImg = document.getElementById("config-gt-img");
   const lengthLabel = document.getElementById("dim-length-label");
+  const heightLabel = document.getElementById("dim-height-label");
+  const barsWrap = document.getElementById("telemetry-bars");
   const pitchEl = document.getElementById("config-pitch");
 
   const quoteName = document.getElementById("quote-model-name");
@@ -650,17 +694,15 @@ function initConfigurator() {
   const bookBtn = document.getElementById("config-book-btn");
   const compareWrap = document.getElementById("fleet-compare");
 
-  const orderedVehicles = SITE_CONFIG.garageOrder.map(getVehicle);
-
-  orderedVehicles.forEach((v) => {
+  SITE_CONFIG.vehicles.forEach((v) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "pill-btn";
     btn.dataset.vehicleId = v.id;
     btn.setAttribute("role", "tab");
-    btn.textContent = v.name;
+    btn.textContent = v.shortName;
     btn.addEventListener("click", () =>
-      setSelectedVehicle(v.id, { animateBlueprint: true })
+      setSelectedVehicle(v.id, { syncHero3D: v.collection === "supercar" })
     );
     modelTabsWrap.appendChild(btn);
   });
@@ -673,22 +715,20 @@ function initConfigurator() {
     btn.textContent = preset.label;
     btn.addEventListener("click", () => {
       state.days = preset.days;
-      renderConfigurator(false);
+      renderConfigurator();
       syncBookingFormFromState(true);
     });
     presetsWrap.appendChild(btn);
   });
 
-  let lastBlueprintVehicle = null;
-
-  function renderConfigurator(animateBlueprint = false) {
+  function renderConfigurator() {
     const v = getVehicle(state.vehicleId);
     const d = state.days;
     const clampedSlider = Math.min(30, Math.max(1, d));
 
     slider.value = String(clampedSlider);
     const pct = ((clampedSlider - 1) / 29) * 100;
-    slider.style.background = `linear-gradient(90deg, var(--ink) ${pct.toFixed(1)}%, rgba(20, 21, 23, 0.16) ${pct.toFixed(1)}%)`;
+    slider.style.background = `linear-gradient(90deg, var(--gold) ${pct.toFixed(1)}%, rgba(255, 255, 255, 0.14) ${pct.toFixed(1)}%)`;
     daysLabel.textContent = d === 1 ? "1 jour" : `${d} jours`;
 
     modelTabsWrap.querySelectorAll(".pill-btn").forEach((b) => {
@@ -706,24 +746,47 @@ function initConfigurator() {
     chauffeurBtn.classList.toggle("is-active", state.chauffeur);
     chauffeurBtn.setAttribute("aria-pressed", String(state.chauffeur));
 
-    // Profile image update
-    const applyProfile = () => {
-      carImg.src = v.images.profile;
-      carImg.alt = `Profil ${v.name}`;
+    catEl.textContent = v.category;
+    titleEl.textContent = v.name;
+    pitchEl.textContent = v.configuratorPitch;
+
+    const isSupercar = v.collection === "supercar";
+    inspect3DBtn.hidden = !isSupercar;
+    supercarKpis.hidden = !isSupercar;
+    gtFrame.hidden = isSupercar;
+
+    if (isSupercar) {
+      kpiPower.textContent = v.specs.power.split("·")[0].trim();
+      kpiAccel.textContent = v.specs.accel.split(" ")[0] + " s";
+      kpiVmax.textContent = v.specs.vmax;
+    } else {
+      gtImg.src = v.images.studio;
+      gtImg.alt = v.name;
       lengthLabel.textContent = v.specs.length;
       heightLabel.textContent = v.specs.height;
-      carImg.classList.remove("is-swapping");
-    };
-
-    if (animateBlueprint && lastBlueprintVehicle && lastBlueprintVehicle !== v.id && !prefersReducedMotion) {
-      carImg.classList.add("is-swapping");
-      setTimeout(applyProfile, 160);
-    } else {
-      applyProfile();
     }
-    lastBlueprintVehicle = v.id;
 
-    pitchEl.textContent = v.configuratorPitch;
+    const t = v.telemetry;
+    barsWrap.innerHTML = [
+      { label: "Puissance", val: t.power, text: v.specs.power.split("·")[0].trim() },
+      { label: "Accélération", val: t.accel, text: v.specs.accel.split(" ")[0] + " s" },
+      { label: "Allonge", val: t.vmax, text: v.specs.vmax },
+      { label: "Confort GT", val: t.comfort, text: `${t.comfort} / 100` },
+    ]
+      .map(
+        (b) => `
+        <div class="t-bar">
+          <div class="t-bar__head">
+            <span>${b.label}</span>
+            <strong>${b.text}</strong>
+          </div>
+          <div class="t-bar__track">
+            <div class="t-bar__fill" style="width:${b.val}%"></div>
+          </div>
+        </div>
+      `
+      )
+      .join("");
 
     const { total, perDay } = calculateVehiclePrice(v, d);
     const chauffeurCost = state.chauffeur ? d * SITE_CONFIG.brand.chauffeurDailyRate : 0;
@@ -738,14 +801,13 @@ function initConfigurator() {
 
     specsList.innerHTML = `
       <div><dt>Motorisation</dt><dd>${v.specs.power}</dd></div>
+      <div><dt>0 à 100 km/h</dt><dd>${v.specs.accel}</dd></div>
       <div><dt>Transmission</dt><dd>${v.specs.transmission}</dd></div>
-      <div><dt>Volume &amp; places</dt><dd>${v.specs.trunk}</dd></div>
-      <div><dt>Consommation mixte</dt><dd>${v.specs.consumption}</dd></div>
-      <div><dt>Autonomie</dt><dd>${v.specs.range}</dd></div>
+      <div><dt>Habitacle &amp; coffre</dt><dd>${v.specs.trunk}</dd></div>
+      <div><dt>Autonomie mixte</dt><dd>${v.specs.range}</dd></div>
     `;
 
-    // 3-model comparative strip for current duration
-    compareWrap.innerHTML = orderedVehicles
+    compareWrap.innerHTML = SITE_CONFIG.vehicles
       .map((item) => {
         const calc = calculateVehiclePrice(item, d);
         const itemTotal = calc.total + chauffeurCost;
@@ -753,7 +815,7 @@ function initConfigurator() {
         return `
           <button type="button" class="compare-card${active ? " is-active" : ""}" data-compare-id="${item.id}">
             <div class="compare-card__row">
-              <span class="compare-card__name">${item.shortName}</span>
+              <span class="compare-card__name">${item.name}</span>
               <span class="compare-card__price">${formatEuro(itemTotal)}</span>
             </div>
             <span class="compare-card__sub">${item.category} · ${formatEuro(calc.perDay + (state.chauffeur ? SITE_CONFIG.brand.chauffeurDailyRate : 0))} / j</span>
@@ -763,34 +825,43 @@ function initConfigurator() {
       .join("");
 
     compareWrap.querySelectorAll("[data-compare-id]").forEach((card) => {
-      card.addEventListener("click", () =>
-        setSelectedVehicle(card.dataset.compareId, { animateBlueprint: true })
-      );
+      card.addEventListener("click", () => {
+        const target = getVehicle(card.dataset.compareId);
+        setSelectedVehicle(target.id, { syncHero3D: target.collection === "supercar" });
+      });
     });
   }
 
+  inspect3DBtn.addEventListener("click", () => {
+    const v = getVehicle(state.vehicleId);
+    if (v.collection === "supercar" && window.__selectHeroSupercar) {
+      window.__selectHeroSupercar(v.id);
+      scrollToTarget("#showroom");
+    }
+  });
+
   selfBtn.addEventListener("click", () => {
     state.chauffeur = false;
-    renderConfigurator(false);
+    renderConfigurator();
     syncBookingFormFromState(false);
   });
 
   chauffeurBtn.addEventListener("click", () => {
     state.chauffeur = true;
-    renderConfigurator(false);
+    renderConfigurator();
     syncBookingFormFromState(false);
   });
 
   slider.addEventListener("input", () => {
     state.days = Number(slider.value);
-    renderConfigurator(false);
+    renderConfigurator();
     syncBookingFormFromState(true);
   });
 
   minusBtn.addEventListener("click", () => {
     if (state.days > 1) {
       state.days -= 1;
-      renderConfigurator(false);
+      renderConfigurator();
       syncBookingFormFromState(true);
     }
   });
@@ -798,7 +869,7 @@ function initConfigurator() {
   plusBtn.addEventListener("click", () => {
     if (state.days < 30) {
       state.days += 1;
-      renderConfigurator(false);
+      renderConfigurator();
       syncBookingFormFromState(true);
     }
   });
@@ -809,18 +880,73 @@ function initConfigurator() {
   });
 
   window.__syncConfigurator = renderConfigurator;
-  renderConfigurator(false);
+  renderConfigurator();
 }
 
 // ============================================================================
-// 6. CHAPITRE 5 — GALERIE NOCTURNE ASYMÉTRIQUE
+// 6. CHAPITRE 5 — CARNET DE ROUTES & GALERIE ATELIER
 // ============================================================================
-function initDarkMosaic() {
-  const wrap = document.getElementById("editorial-mosaic");
-  const featured = SITE_CONFIG.galleryDetails.find((g) => g.featured) || SITE_CONFIG.galleryDetails[0];
+function initExperience() {
+  // Routes Côte d'Azur
+  const pillsWrap = document.getElementById("destination-pills");
+  const gpsDestName = document.getElementById("gps-dest-name");
+  const gpsDistance = document.getElementById("gps-distance");
+  const gpsDuration = document.getElementById("gps-duration");
+  const summaryEl = document.getElementById("dest-summary");
+  const fuelEl = document.getElementById("dest-fuel-value");
+
+  SITE_CONFIG.itineraries.forEach((item) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pill-btn";
+    btn.dataset.destId = item.id;
+    btn.setAttribute("role", "tab");
+    btn.textContent = item.name;
+    btn.addEventListener("click", () => selectItinerary(item.id));
+    pillsWrap.appendChild(btn);
+  });
+
+  function updateFuel() {
+    const d =
+      SITE_CONFIG.itineraries.find((i) => i.id === state.itineraryId) ||
+      SITE_CONFIG.itineraries[0];
+    const v = getVehicle(state.vehicleId);
+    const km = d.isOneWay ? d.distanceKm : d.distanceKm * 2;
+    const liters = ((km * v.consumptionL100) / 100).toLocaleString("fr-FR", {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
+    fuelEl.textContent = `~${liters} L ${d.isOneWay ? "l'aller" : "A/R"} · ${v.shortName}`;
+  }
+
+  function selectItinerary(id) {
+    const d =
+      SITE_CONFIG.itineraries.find((i) => i.id === id) || SITE_CONFIG.itineraries[0];
+    state.itineraryId = d.id;
+
+    pillsWrap.querySelectorAll(".pill-btn").forEach((b) => {
+      const active = b.dataset.destId === d.id;
+      b.classList.toggle("is-active", active);
+      b.setAttribute("aria-selected", String(active));
+    });
+
+    gpsDestName.textContent = d.name;
+    gpsDistance.textContent = d.distance;
+    gpsDuration.textContent = d.duration;
+    summaryEl.textContent = d.note;
+    updateFuel();
+  }
+
+  window.__updateItineraryFuel = updateFuel;
+  selectItinerary(state.itineraryId);
+
+  // Galerie Atelier
+  const mosaicWrap = document.getElementById("editorial-mosaic");
+  const featured =
+    SITE_CONFIG.galleryDetails.find((g) => g.featured) || SITE_CONFIG.galleryDetails[0];
   const others = SITE_CONFIG.galleryDetails.filter((g) => g !== featured);
 
-  wrap.innerHTML = `
+  mosaicWrap.innerHTML = `
     <figure class="mosaic-main">
       <div class="mosaic-media">
         <img src="${featured.image}" alt="${featured.title}" width="1120" height="700" loading="lazy" decoding="async" />
@@ -850,12 +976,13 @@ function initDarkMosaic() {
 }
 
 // ============================================================================
-// 7. CHAPITRE 6 — CONCIERGERIE : CARTE & PROTOCOLE DE REMISE
+// 7. CHAPITRE 6 — CONCIERGERIE : CARTE TÉLÉMÉTRIE & PROTOCOLE
 // ============================================================================
 function initConcierge() {
   const pinsWrap = document.getElementById("riviera-map-pins");
   const pillsWrap = document.getElementById("pickup-pills");
   const routeLine = document.getElementById("riviera-route-line");
+  const coordsEl = document.getElementById("pickup-coords");
   const addressEl = document.getElementById("pickup-address");
   const feeBadge = document.getElementById("pickup-fee-badge");
   const descEl = document.getElementById("pickup-desc");
@@ -900,6 +1027,7 @@ function initConcierge() {
       el.setAttribute("aria-selected", String(active));
     });
 
+    coordsEl.textContent = pt.coords;
     addressEl.textContent = pt.address;
     feeBadge.textContent = pt.feeText;
     descEl.textContent = pt.description;
@@ -909,13 +1037,13 @@ function initConcierge() {
     const x2 = (pt.mapPos.x / 100) * 800;
     const y2 = (pt.mapPos.y / 100) * 500;
     const cx = (x1 + x2) / 2;
-    const cy = Math.min(y1, y2) - 38;
+    const cy = Math.min(y1, y2) - 42;
 
     if (pt.id === "garage") {
       routeLine.setAttribute("opacity", "0");
     } else {
       routeLine.setAttribute("d", `M${x1},${y1} Q${cx},${cy} ${x2},${y2}`);
-      routeLine.setAttribute("opacity", "0.85");
+      routeLine.setAttribute("opacity", "0.9");
     }
 
     syncBookingFormFromState(false);
@@ -929,7 +1057,7 @@ function initConcierge() {
   selectPickup(state.pickupId);
   window.__selectPickupFromForm = selectPickup;
 
-  // Protocole zénithal
+  // Plan zénithal d'état des lieux
   const stage = document.getElementById("topdown-stage");
   const titleEl = document.getElementById("inspection-point-title");
   const descNoteEl = document.getElementById("inspection-point-desc");
@@ -950,7 +1078,9 @@ function initConcierge() {
   });
 
   function selectZone(id) {
-    const pt = SITE_CONFIG.inspectionZones.find((p) => p.id === id) || SITE_CONFIG.inspectionZones[0];
+    const pt =
+      SITE_CONFIG.inspectionZones.find((p) => p.id === id) ||
+      SITE_CONFIG.inspectionZones[0];
     state.activeInspectionId = pt.id;
     stage.querySelectorAll(".inspection-pin").forEach((el) => {
       el.classList.toggle("is-active", el.dataset.pointId === pt.id);
@@ -963,61 +1093,7 @@ function initConcierge() {
 }
 
 // ============================================================================
-// 8. CHAPITRE 7 — CARNET DE ROUTES (CARBURANT DYNAMIQUE)
-// ============================================================================
-function initItineraries() {
-  const pillsWrap = document.getElementById("destination-pills");
-  const gpsDestName = document.getElementById("gps-dest-name");
-  const gpsDistance = document.getElementById("gps-distance");
-  const gpsDuration = document.getElementById("gps-duration");
-  const summaryEl = document.getElementById("dest-summary");
-  const fuelEl = document.getElementById("dest-fuel-value");
-
-  SITE_CONFIG.itineraries.forEach((item) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "pill-btn";
-    btn.dataset.destId = item.id;
-    btn.setAttribute("role", "tab");
-    btn.textContent = item.name;
-    btn.addEventListener("click", () => selectItinerary(item.id));
-    pillsWrap.appendChild(btn);
-  });
-
-  function updateFuel() {
-    const d = SITE_CONFIG.itineraries.find((i) => i.id === state.itineraryId) || SITE_CONFIG.itineraries[0];
-    const v = getVehicle(state.vehicleId);
-    const km = d.isOneWay ? d.distanceKm : d.distanceKm * 2;
-    const liters = ((km * v.consumptionL100) / 100).toLocaleString("fr-FR", {
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1,
-    });
-    fuelEl.textContent = `~${liters} L ${d.isOneWay ? "l'aller" : "A/R"} en ${v.shortName}`;
-  }
-
-  function selectItinerary(id) {
-    const d = SITE_CONFIG.itineraries.find((i) => i.id === id) || SITE_CONFIG.itineraries[0];
-    state.itineraryId = d.id;
-
-    pillsWrap.querySelectorAll(".pill-btn").forEach((b) => {
-      const active = b.dataset.destId === d.id;
-      b.classList.toggle("is-active", active);
-      b.setAttribute("aria-selected", String(active));
-    });
-
-    gpsDestName.textContent = d.name;
-    gpsDistance.textContent = d.distance;
-    gpsDuration.textContent = d.duration;
-    summaryEl.textContent = d.note;
-    updateFuel();
-  }
-
-  window.__updateItineraryFuel = updateFuel;
-  selectItinerary(state.itineraryId);
-}
-
-// ============================================================================
-// 9. CHAPITRE 8 — FAQ & FORMULAIRE CONCIERGERIE STRUCTURÉ
+// 8. CHAPITRE 7 — FAQ & FORMULAIRE CONCIERGERIE
 // ============================================================================
 function initFaq() {
   const list = document.getElementById("faq-list");
@@ -1062,10 +1138,11 @@ function buildConciergeMessage() {
   const v = getVehicle(state.vehicleId);
   const p = getPickup(state.pickupId);
   const scope =
-    SITE_CONFIG.routeScopes.find((r) => r.id === state.scopeId)?.label ||
-    "Côte d'Azur";
+    SITE_CONFIG.routeScopes.find((r) => r.id === state.scopeId)?.label || "Côte d'Azur";
   const { total } = calculateVehiclePrice(v, state.days);
-  const chauffeurCost = state.chauffeur ? state.days * SITE_CONFIG.brand.chauffeurDailyRate : 0;
+  const chauffeurCost = state.chauffeur
+    ? state.days * SITE_CONFIG.brand.chauffeurDailyRate
+    : 0;
   const grandTotal = total + chauffeurCost + p.fee;
   const guestName = formEls.name.value.trim();
   const flightOrHotel = formEls.flight.value.trim();
@@ -1073,13 +1150,13 @@ function buildConciergeMessage() {
   const to = formatDateFrench(formEls.endDate.value);
 
   return [
-    `Bonjour l'équipe JPrestige,`,
-    `Demande de disponibilité — ${v.name} (${v.colorName})`,
+    `Bonjour l'équipe JPrestige Cannes,`,
+    `Demande de disponibilité — ${v.name}`,
     `Dates : du ${from} au ${to} (${state.days} ${state.days > 1 ? "jours" : "jour"})`,
     `Formule : ${state.chauffeur ? "Avec chauffeur privé" : "Conduite libre"}`,
     `Remise souhaitée : ${p.label} (${p.feeText})`,
     `Zone : ${scope}`,
-    flightOrHotel ? `Vol / Hôtel : ${flightOrHotel}` : "",
+    flightOrHotel ? `Vol / Yacht / Hôtel : ${flightOrHotel}` : "",
     `Estimation affichée : ${formatEuro(grandTotal)}`,
     guestName ? `Nom : ${guestName}` : "",
   ]
@@ -1092,7 +1169,9 @@ function updateSummaryCard() {
   const v = getVehicle(state.vehicleId);
   const p = getPickup(state.pickupId);
   const { total } = calculateVehiclePrice(v, state.days);
-  const chauffeurCost = state.chauffeur ? state.days * SITE_CONFIG.brand.chauffeurDailyRate : 0;
+  const chauffeurCost = state.chauffeur
+    ? state.days * SITE_CONFIG.brand.chauffeurDailyRate
+    : 0;
   const grandTotal = total + chauffeurCost + p.fee;
   const from = formatDateFrench(formEls.startDate.value);
   const to = formatDateFrench(formEls.endDate.value);
@@ -1100,13 +1179,17 @@ function updateSummaryCard() {
   formEls.startDisplay.textContent = from;
   formEls.endDisplay.textContent = to;
 
-  document.getElementById("summary-thumb").src = v.images.profile;
+  document.getElementById("summary-category").textContent =
+    v.collection === "supercar" ? "Collection Supercars 3D" : "Collection Grand Tourisme";
   document.getElementById("summary-model").textContent = v.name;
   document.getElementById("summary-color").textContent = v.colorName;
   document.getElementById("summary-dates").textContent = `${from} → ${to}`;
   document.getElementById("summary-duration").textContent = `${state.days} ${state.days > 1 ? "jours" : "jour"} · ${(state.days * SITE_CONFIG.brand.includedKmPerDay).toLocaleString("fr-FR")} km`;
-  document.getElementById("summary-pickup").textContent = p.fee > 0 ? `${p.label} (${p.feeText})` : p.label;
-  document.getElementById("summary-chauffeur").textContent = state.chauffeur ? "Avec chauffeur privé" : "Conduite libre";
+  document.getElementById("summary-pickup").textContent =
+    p.fee > 0 ? `${p.label} (${p.feeText})` : p.label;
+  document.getElementById("summary-chauffeur").textContent = state.chauffeur
+    ? "Chauffeur privé"
+    : "Conduite libre";
   document.getElementById("summary-caution").textContent = v.caution;
   document.getElementById("summary-total").textContent = formatEuro(grandTotal);
 
@@ -1149,7 +1232,7 @@ function initBookingForm() {
   };
 
   formEls.vehicle.innerHTML = SITE_CONFIG.vehicles
-    .map((v) => `<option value="${v.id}">${v.name}</option>`)
+    .map((v) => `<option value="${v.id}">${v.name} — ${formatEuro(v.dailyRate)} / j</option>`)
     .join("");
 
   formEls.pickup.innerHTML = SITE_CONFIG.pickupPoints
@@ -1173,13 +1256,18 @@ function initBookingForm() {
   ].forEach(([wrap, input]) => {
     wrap.addEventListener("click", () => {
       if (typeof input.showPicker === "function") {
-        try { input.showPicker(); } catch { input.focus(); }
+        try {
+          input.showPicker();
+        } catch {
+          input.focus();
+        }
       }
     });
   });
 
   formEls.vehicle.addEventListener("change", () => {
-    setSelectedVehicle(formEls.vehicle.value);
+    const v = getVehicle(formEls.vehicle.value);
+    setSelectedVehicle(v.id, { syncHero3D: v.collection === "supercar" });
   });
 
   formEls.pickup.addEventListener("change", () => {
@@ -1190,7 +1278,7 @@ function initBookingForm() {
 
   formEls.chauffeur.addEventListener("change", () => {
     state.chauffeur = formEls.chauffeur.value === "yes";
-    if (window.__syncConfigurator) window.__syncConfigurator(false);
+    if (window.__syncConfigurator) window.__syncConfigurator();
     updateSummaryCard();
   });
 
@@ -1213,7 +1301,7 @@ function initBookingForm() {
       formEls.endDate.value = toISODate(new Date(s.getTime() + 86400000));
     }
     state.days = diff;
-    if (window.__syncConfigurator) window.__syncConfigurator(false);
+    if (window.__syncConfigurator) window.__syncConfigurator();
     updateSummaryCard();
   };
 
@@ -1224,46 +1312,18 @@ function initBookingForm() {
 }
 
 // ============================================================================
-// 10. PARALLAXE SOBRE
-// ============================================================================
-function initParallax() {
-  if (!window.gsap || !window.ScrollTrigger || prefersReducedMotion) return;
-
-  ["#corniche-img", "#exit-img"].forEach((selector) => {
-    const el = document.querySelector(selector);
-    if (!el) return;
-    window.gsap.fromTo(
-      el,
-      { yPercent: -5 },
-      {
-        yPercent: 5,
-        ease: "none",
-        scrollTrigger: {
-          trigger: el.parentElement,
-          start: "top bottom",
-          end: "bottom top",
-          scrub: true,
-        },
-      }
-    );
-  });
-}
-
-// ============================================================================
 // INITIALISATION
 // ============================================================================
 document.addEventListener("DOMContentLoaded", () => {
-  preloadHeroAssets();
   initSmoothScroll();
   initBookingForm();
-  initHero();
-  initCommitments();
+  initHero3D();
+  initMaison();
   initGarage();
   initConfigurator();
-  initDarkMosaic();
+  initExperience();
   initConcierge();
-  initItineraries();
   initFaq();
-  initParallax();
+  initScrollChoreography();
   initTopbar();
 });

@@ -1,428 +1,539 @@
 /**
- * JPrestige Cannes — Moteur 360° Hybride du Hero
+ * JPrestige Cannes — Showroom 3D WebGL Temps Réel (Three.js + Draco local)
  *
- * Supporte automatiquement 3 modes par véhicule (configurés dans site.config.js) :
- *   1. "glb"       : Vraie 3D temps réel WebGL (Three.js + GLTFLoader + Draco + OrbitControls + Studio PMREM)
- *                    Actif dès qu'un fichier `model3d` (.glb) est défini et présent dans assets/models/.
- *   2. "sequence"  : Vraie rotation 360° pré-rendue sur <canvas> (séquence turntable :
- *                    36 à 72 frames WebP dans assets/turntable/<id>/001.webp...036.webp).
- *   3. "studio"    : Fallback propre et fluide sur les 3 angles studio (Trois-quarts · Profil · Détail)
- *                    sans faux effet 360° cassé.
+ * Scène studio photographique sur cyclorama obsidienne infini :
+ *   - Environnement PMREM custom (softboxes LED plafond + rim champagne + fill froid)
+ *   - Sol obsidienne légèrement réfléchissant + ombre de contact douce + anneau laiton
+ *   - Rotation 360° fluide 60 FPS (OrbitControls amortis, sans jamais bloquer le scroll page)
+ *   - Changement de teinte carrosserie clearcoat en temps réel sur chaque modèle
+ *   - Presets caméra cinématiques animés par GSAP + bascule ambiance Studio / Nuit Croisette
+ *   - Préchargement silencieux en arrière-plan & pause GPU automatique hors écran
  */
 
-export class Hero360Engine {
-  constructor({ stageEl, rigEl, canvasEl, webglContainerEl, onModeChange, reducedMotion }) {
-    this.stageEl = stageEl;
-    this.rigEl = rigEl;
-    this.canvasEl = canvasEl;
-    this.webglContainerEl = webglContainerEl;
-    this.onModeChange = onModeChange || (() => {});
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const CAMERA_PRESETS = {
+  front34: { pos: [-4.55, 1.32, 4.85], target: [0, 0.42, 0] },
+  side: { pos: [-5.95, 1.08, 0.12], target: [0, 0.44, 0] },
+  rear34: { pos: [4.65, 1.36, -4.55], target: [0, 0.45, 0] },
+  top: { pos: [-3.1, 3.65, 3.4], target: [0, 0.25, 0] },
+};
+
+export class Showroom3DEngine {
+  constructor({
+    containerEl,
+    onLoadingChange,
+    onUserInteract,
+    onReady,
+    onError,
+    reducedMotion = false,
+  }) {
+    this.containerEl = containerEl;
+    this.onLoadingChange = onLoadingChange || (() => {});
+    this.onUserInteract = onUserInteract || (() => {});
+    this.onReady = onReady || (() => {});
+    this.onError = onError || (() => {});
     this.reducedMotion = Boolean(reducedMotion);
 
-    this.activeMode = "studio"; // "glb" | "sequence" | "studio"
+    this.modelCache = new Map();
+    this.paintMaterials = new Map();
     this.currentVehicle = null;
+    this.currentPaintHex = null;
+    this.atmosphere = "studio";
 
-    // Sequence canvas state
-    this.seqFrames = [];
-    this.seqFrameFloat = 0;
-    this.seqTargetFloat = 0;
-    this.seqDragging = false;
-    this.seqStartX = 0;
-    this.seqStartFrame = 0;
-    this.seqRafId = null;
+    this.isInView = true;
+    this.isDestroyed = false;
+    this.rafId = null;
+    this.resumeAutoRotateTimer = null;
+    this.clock = new THREE.Clock();
 
-    // Three.js WebGL lazy state
-    this.three = null;
-    this.renderer = null;
-    this.scene = null;
-    this.camera = null;
-    this.controls = null;
-    this.modelGroup = null;
-    this.glbCache = new Map();
-    this.webglRafId = null;
-    this.webglActive = false;
-
-    this._bindSequencePointerEvents();
-    this._bindResize();
+    this._initRenderer();
+    this._initScene();
+    this._initStudioEnvironment();
+    this._initFloor();
+    this._initControls();
+    this._initLoader();
+    this._bindLifecycle();
+    this.renderer.render(this.scene, this.camera);
   }
 
-  async setVehicle(vehicle) {
-    this.currentVehicle = vehicle;
-
-    // Priority 1: Real-time 3D WebGL .glb if configured and reachable
-    if (vehicle.model3d && vehicle.model3d.src) {
-      const ok = await this._tryLoadGlbMode(vehicle);
-      if (ok) return "glb";
-    }
-
-    // Priority 2: Pre-rendered 360° frame sequence on <canvas>
-    if (vehicle.turntable && vehicle.turntable.count >= 12 && vehicle.turntable.pattern) {
-      const ok = await this._tryLoadSequenceMode(vehicle);
-      if (ok) return "sequence";
-    }
-
-    // Priority 3: Clean 3-angle studio fallback
-    this._activateStudioFallback();
-    return "studio";
-  }
-
-  // ==========================================================================
-  // MODE 1 — REAL-TIME WEBGL 360° (Three.js loaded lazily from CDN ES Modules)
-  // ==========================================================================
-  async _ensureThreeEngine() {
-    if (this.three) return this.three;
-
-    const [THREE, { GLTFLoader }, { DRACOLoader }, { OrbitControls }, { RoomEnvironment }] =
-      await Promise.all([
-        import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"),
-        import("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js"),
-        import("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/DRACOLoader.js"),
-        import("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js"),
-        import("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js"),
-      ]);
-
-    const renderer = new THREE.WebGLRenderer({
+  _initRenderer() {
+    this.renderer = new THREE.WebGLRenderer({
       antialias: true,
-      alpha: true,
+      alpha: false,
       powerPreference: "high-performance",
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.webglContainerEl.innerHTML = "";
-    this.webglContainerEl.appendChild(renderer.domElement);
-
-    const scene = new THREE.Scene();
-
-    // Soft studio softbox environment reflections (Polestar / Apple clearcoat sheen)
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.85;
-
-    const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 100);
-    camera.position.set(-4.3, 1.48, 4.7);
-
-    // Overhead key softbox + cool slate rim light
-    const keyLight = new THREE.DirectionalLight(0xf6faff, 2.2);
-    keyLight.position.set(4, 8, 5);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
-    keyLight.shadow.bias = -0.0005;
-    scene.add(keyLight);
-
-    const rimLight = new THREE.DirectionalLight(0x88b4dc, 1.15);
-    rimLight.position.set(-6, 3.5, -5);
-    scene.add(rimLight);
-
-    const hemi = new THREE.HemisphereLight(0xaac7e2, 0x162433, 0.65);
-    scene.add(hemi);
-
-    // Subtle dark reflective studio contact shadow plane
-    const shadowPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(24, 24),
-      new THREE.ShadowMaterial({ opacity: 0.42 })
-    );
-    shadowPlane.rotation.x = -Math.PI / 2;
-    shadowPlane.position.y = 0;
-    shadowPlane.receiveShadow = true;
-    scene.add(shadowPlane);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.065;
-    controls.enableZoom = false;
-    controls.enablePan = false;
-    controls.rotateSpeed = 0.72;
-    controls.minPolarAngle = Math.PI * 0.30;
-    controls.maxPolarAngle = Math.PI * 0.485;
-    controls.target.set(0, 0.65, 0);
-    controls.update();
-
-    const dracoLoader = new DRACOLoader();
-    dracoLoader.setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/");
-    const gltfLoader = new GLTFLoader();
-    gltfLoader.setDRACOLoader(dracoLoader);
-
-    const modelGroup = new THREE.Group();
-    scene.add(modelGroup);
-
-    this.three = { THREE, gltfLoader };
-    this.renderer = renderer;
-    this.scene = scene;
-    this.camera = camera;
-    this.controls = controls;
-    this.modelGroup = modelGroup;
-
-    this._resizeWebGL();
-    return this.three;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.24;
+    this.containerEl.innerHTML = "";
+    this.containerEl.appendChild(this.renderer.domElement);
   }
 
-  async _tryLoadGlbMode(vehicle) {
-    try {
-      // Quick HEAD check so missing .glb falls back silently without loading Three.js
-      const head = await fetch(vehicle.model3d.src, { method: "HEAD" });
-      if (!head.ok) return false;
+  _initScene() {
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(0x050608);
+    // Exponential fog blends the reflective obsidian studio floor seamlessly into infinite void
+    this.scene.fog = new THREE.FogExp2(0x050608, 0.056);
 
-      const { THREE, gltfLoader } = await this._ensureThreeEngine();
-      let model = this.glbCache.get(vehicle.id);
+    const rect = this.containerEl.getBoundingClientRect();
+    const aspect = (rect.width || window.innerWidth) / (rect.height || window.innerHeight);
+    this.camera = new THREE.PerspectiveCamera(34, aspect, 0.1, 80);
+    this.camera.position.set(...CAMERA_PRESETS.front34.pos);
 
-      if (!model) {
-        const gltf = await gltfLoader.loadAsync(vehicle.model3d.src);
-        model = gltf.scene;
+    this.keyLight = new THREE.DirectionalLight(0xfff8ee, 2.2);
+    this.keyLight.position.set(4.5, 8.5, 5.2);
+    this.scene.add(this.keyLight);
 
-        // Normalize model scale (4.85 units length) and place tires cleanly on y = 0
-        const box = new THREE.Box3().setFromObject(model);
-        const size = new THREE.Vector3();
-        const center = new THREE.Vector3();
-        box.getSize(size);
-        box.getCenter(center);
+    this.rimGoldLight = new THREE.DirectionalLight(0xdcb884, 1.55);
+    this.rimGoldLight.position.set(-6.5, 3.0, -4.5);
+    this.scene.add(this.rimGoldLight);
 
-        const maxDim = Math.max(size.x, size.z) || 1;
-        const scale = (vehicle.model3d.targetLength || 4.85) / maxDim;
-        model.scale.setScalar(scale);
+    this.coolFillLight = new THREE.DirectionalLight(0x7ca2d1, 0.85);
+    this.coolFillLight.position.set(6.0, 2.2, -3.5);
+    this.scene.add(this.coolFillLight);
 
-        // Recenter XZ & drop bottom onto y = 0
-        const scaledBox = new THREE.Box3().setFromObject(model);
-        const scaledCenter = new THREE.Vector3();
-        scaledBox.getCenter(scaledCenter);
-        model.position.x -= scaledCenter.x;
-        model.position.z -= scaledCenter.z;
-        model.position.y -= scaledBox.min.y;
+    this.hemiLight = new THREE.HemisphereLight(0xd4dff2, 0x090b10, 0.85);
+    this.scene.add(this.hemiLight);
 
-        if (vehicle.model3d.rotationY) {
-          model.rotation.y = vehicle.model3d.rotationY;
-        }
+    this.modelGroup = new THREE.Group();
+    this.scene.add(this.modelGroup);
+  }
 
-        model.traverse((node) => {
-          if (node.isMesh) {
-            node.castShadow = true;
-            node.receiveShadow = true;
-          }
-        });
+  _initStudioEnvironment() {
+    // Custom photographic studio softbox rig baked into PMREM reflections
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color(0x040508);
 
-        this.glbCache.set(vehicle.id, model);
+    const addPanel = (w, h, hex, intensity, pos, rot) => {
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshBasicMaterial({
+          color: new THREE.Color(hex).multiplyScalar(intensity),
+          side: THREE.DoubleSide,
+        })
+      );
+      mesh.position.set(...pos);
+      mesh.rotation.set(...rot);
+      envScene.add(mesh);
+    };
+
+    // Main overhead architectural LED light strip (liquid specular ribbon across hood & roof)
+    addPanel(16, 2.6, 0xffffff, 4.2, [0, 6.2, 0], [Math.PI / 2, 0, 0]);
+    // Front & rear angled studio cyclorama softboxes
+    addPanel(14, 1.7, 0xffebd1, 3.0, [0, 5.0, 4.9], [Math.PI / 2.6, 0, 0]);
+    addPanel(14, 1.7, 0xd4e5ff, 2.5, [0, 5.0, -4.9], [-Math.PI / 2.6, 0, 0]);
+    // Champagne gold left flank edge highlight
+    addPanel(12, 2.0, 0xe8c796, 2.1, [-7.5, 2.2, 0], [0, Math.PI / 2, 0]);
+    // Cool silver-blue right flank sculptural contrast
+    addPanel(12, 2.0, 0x8fb2da, 1.7, [7.5, 2.2, 0], [0, -Math.PI / 2, 0]);
+    // Low horizon accent strip
+    addPanel(16, 0.7, 0xd6b485, 1.2, [0, 0.9, -7.8], [0, 0, 0]);
+
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.envRT = pmrem.fromScene(envScene, 0.03);
+    this.scene.environment = this.envRT.texture;
+    this.scene.environmentIntensity = 1.25;
+    pmrem.dispose();
+  }
+
+  _createContactShadowTexture() {
+    const size = 512;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+
+    ctx.clearRect(0, 0, size, size);
+    // Broad ambient underbody shadow
+    const g1 = ctx.createRadialGradient(256, 256, 30, 256, 256, 240);
+    g1.addColorStop(0, "rgba(0, 0, 0, 0.92)");
+    g1.addColorStop(0.48, "rgba(0, 0, 0, 0.65)");
+    g1.addColorStop(0.78, "rgba(0, 0, 0, 0.2)");
+    g1.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = g1;
+    ctx.fillRect(0, 0, size, size);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  _initFloor() {
+    // Deep satin obsidian studio floor melting seamlessly into FogExp2
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0x06080c,
+      roughness: 0.46,
+      metalness: 0.32,
+      envMapIntensity: 0.42,
+    });
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(36, 72), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = 0;
+    this.scene.add(floor);
+
+    // Soft grounded elliptical contact shadow directly underneath chassis & tires
+    const shadowTex = this._createContactShadowTexture();
+    const shadowPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.35, 5.75),
+      new THREE.MeshBasicMaterial({
+        map: shadowTex,
+        transparent: true,
+        opacity: 0.94,
+        depthWrite: false,
+      })
+    );
+    shadowPlane.rotation.x = -Math.PI / 2;
+    shadowPlane.position.y = 0.003;
+    this.scene.add(shadowPlane);
+
+    // Subtle double hairline turntable plinth ring (Riviera Champagne Gold)
+    this.ringPrimary = new THREE.Mesh(
+      new THREE.RingGeometry(3.04, 3.065, 112),
+      new THREE.MeshBasicMaterial({
+        color: 0xd6b485,
+        transparent: true,
+        opacity: 0.36,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+    );
+    this.ringPrimary.rotation.x = -Math.PI / 2;
+    this.ringPrimary.position.y = 0.005;
+    this.scene.add(this.ringPrimary);
+
+    this.ringOuter = new THREE.Mesh(
+      new THREE.RingGeometry(3.36, 3.372, 112),
+      new THREE.MeshBasicMaterial({
+        color: 0xf6f4ef,
+        transparent: true,
+        opacity: 0.12,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+    );
+    this.ringOuter.rotation.x = -Math.PI / 2;
+    this.ringOuter.position.y = 0.005;
+    this.scene.add(this.ringOuter);
+  }
+
+  _initControls() {
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.055;
+    this.controls.enableZoom = false; // Never hijack page wheel scroll
+    this.controls.enablePan = false;
+    this.controls.rotateSpeed = 0.72;
+    this.controls.minPolarAngle = Math.PI * 0.14;
+    this.controls.maxPolarAngle = Math.PI * 0.482;
+    this.controls.target.set(...CAMERA_PRESETS.front34.target);
+    this.controls.autoRotate = !this.reducedMotion;
+    this.controls.autoRotateSpeed = 0.55;
+    this.controls.update();
+
+    this.controls.addEventListener("start", () => {
+      this.controls.autoRotate = false;
+      clearTimeout(this.resumeAutoRotateTimer);
+      this.onUserInteract();
+    });
+
+    this.controls.addEventListener("end", () => {
+      if (this.reducedMotion) return;
+      clearTimeout(this.resumeAutoRotateTimer);
+      this.resumeAutoRotateTimer = setTimeout(() => {
+        if (this.controls) this.controls.autoRotate = true;
+      }, 4500);
+    });
+  }
+
+  _initLoader() {
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath("assets/draco/");
+    this.gltfLoader = new GLTFLoader();
+    this.gltfLoader.setDRACOLoader(dracoLoader);
+  }
+
+  _prepareModel(vehicle, gltfScene) {
+    const root = gltfScene;
+    const paintMats = [];
+    const targetMatName = vehicle.model3d.paintMaterial;
+
+    root.traverse((obj) => {
+      // Remove opaque headlight beam cone artifacts present on some game exports
+      if (/glow/i.test(obj.name)) {
+        obj.visible = false;
+        return;
       }
+      if (!obj.isMesh || !obj.material) return;
 
-      // Swap model cleanly inside scene
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach((mat) => {
+        if (mat.name === "Glass_Gray" || mat.name === "Projector_Glass") {
+          mat.color.set(0x101622);
+          mat.transparent = true;
+          mat.opacity = 0.34;
+          mat.roughness = 0.05;
+          mat.metalness = 0.18;
+          mat.envMapIntensity = 1.4;
+          mat.needsUpdate = true;
+        } else if (mat.name === targetMatName) {
+          // Elevate bodywork finish to liquid showroom clearcoat
+          if ("clearcoat" in mat) {
+            mat.clearcoat = vehicle.model3d.clearcoat ?? 1.0;
+            mat.clearcoatRoughness = 0.06;
+          }
+          if ("metalness" in mat && vehicle.model3d.metalness !== undefined) {
+            mat.metalness = vehicle.model3d.metalness;
+          }
+          if ("roughness" in mat && vehicle.model3d.roughness !== undefined) {
+            mat.roughness = vehicle.model3d.roughness;
+          }
+          mat.envMapIntensity = 1.4;
+          mat.needsUpdate = true;
+          if (!paintMats.includes(mat)) paintMats.push(mat);
+        }
+      });
+    });
+
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3();
+    root.traverse((o) => {
+      if (o.isMesh && o.visible) box.expandByObject(o);
+    });
+
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    const maxDim = Math.max(size.x, size.z) || 1;
+    const scale = (vehicle.model3d.targetLength || 4.6) / maxDim;
+    root.scale.setScalar(scale);
+
+    if (vehicle.model3d.rotationY) {
+      root.rotation.y = vehicle.model3d.rotationY;
+    }
+
+    root.updateMatrixWorld(true);
+    const scaledBox = new THREE.Box3();
+    root.traverse((o) => {
+      if (o.isMesh && o.visible) scaledBox.expandByObject(o);
+    });
+    const center = new THREE.Vector3();
+    scaledBox.getCenter(center);
+
+    root.position.set(-center.x, -scaledBox.min.y + 0.002, -center.z);
+
+    this.paintMaterials.set(vehicle.id, paintMats);
+    return root;
+  }
+
+  async _fetchAndCache(vehicle) {
+    if (this.modelCache.has(vehicle.id)) {
+      return this.modelCache.get(vehicle.id);
+    }
+    const gltf = await this.gltfLoader.loadAsync(vehicle.model3d.src);
+    const prepared = this._prepareModel(vehicle, gltf.scene);
+    this.modelCache.set(vehicle.id, prepared);
+    return prepared;
+  }
+
+  preloadVehicles(vehicles) {
+    // Load remaining GLBs sequentially one-by-one during idle so GPU/CPU never stutters
+    const queue = vehicles.filter((v) => v.model3d && !this.modelCache.has(v.id));
+    const next = async () => {
+      if (this.isDestroyed || queue.length === 0) return;
+      const v = queue.shift();
+      try {
+        await this._fetchAndCache(v);
+      } catch {
+        // ignore background preload errors
+      }
+      if (queue.length > 0) setTimeout(next, 600);
+    };
+    setTimeout(next, 900);
+  }
+
+  async loadVehicle(vehicle, paintHex = null) {
+    if (!vehicle || !vehicle.model3d) return false;
+    this.currentVehicle = vehicle;
+    const isCached = this.modelCache.has(vehicle.id);
+    if (!isCached) this.onLoadingChange(true, vehicle);
+
+    try {
+      const model = await this._fetchAndCache(vehicle);
+      // Guard against stale async switch
+      if (this.currentVehicle.id !== vehicle.id) return false;
+
       while (this.modelGroup.children.length > 0) {
         this.modelGroup.remove(this.modelGroup.children[0]);
       }
       this.modelGroup.add(model);
 
-      // Reset camera cleanly to front 3/4 view
-      this.camera.position.set(-4.3, 1.48, 4.7);
-      this.controls.target.set(0, 0.65, 0);
-      this.controls.update();
+      // Apply requested or default showroom paint
+      const targetHex = paintHex || vehicle.defaultPaint;
+      if (targetHex) this.setPaintColor(targetHex, false);
 
-      this._stopSequenceLoop();
-      this.canvasEl.hidden = true;
-      this.rigEl.classList.add("is-3d-hidden");
-      this.webglContainerEl.hidden = false;
-      this.activeMode = "glb";
-      this._startWebGLLoop();
-      this.onModeChange("glb");
+      // Subtle studio lift entrance
+      if (window.gsap && !this.reducedMotion) {
+        window.gsap.fromTo(
+          this.modelGroup.position,
+          { y: -0.05 },
+          { y: 0, duration: 0.65, ease: "power3.out" }
+        );
+      }
+
+      this.setCameraPreset("front34", !isCached ? false : true);
+      this.renderer.render(this.scene, this.camera);
+      this._startLoop();
+      this.onLoadingChange(false, vehicle);
+      this.onReady(vehicle);
       return true;
-    } catch {
+    } catch (err) {
+      this.onLoadingChange(false, vehicle);
+      this.onError(err);
       return false;
     }
   }
 
-  _startWebGLLoop() {
-    if (this.webglActive) return;
-    this.webglActive = true;
-    const render = () => {
-      if (!this.webglActive) return;
-      this.controls.update();
-      this.renderer.render(this.scene, this.camera);
-      this.webglRafId = requestAnimationFrame(render);
-    };
-    this.webglRafId = requestAnimationFrame(render);
+  setPaintColor(hex, animate = true) {
+    if (!this.currentVehicle || !hex) return;
+    this.currentPaintHex = hex;
+    const mats = this.paintMaterials.get(this.currentVehicle.id) || [];
+    const targetColor = new THREE.Color(hex);
+
+    mats.forEach((mat) => {
+      if (animate && window.gsap && !this.reducedMotion) {
+        window.gsap.to(mat.color, {
+          r: targetColor.r,
+          g: targetColor.g,
+          b: targetColor.b,
+          duration: 0.55,
+          ease: "power2.out",
+        });
+      } else {
+        mat.color.copy(targetColor);
+      }
+    });
   }
 
-  _stopWebGLLoop() {
-    this.webglActive = false;
-    if (this.webglRafId) {
-      cancelAnimationFrame(this.webglRafId);
-      this.webglRafId = null;
+  setAtmosphere(mode) {
+    this.atmosphere = mode === "night" ? "night" : "studio";
+    const isNight = this.atmosphere === "night";
+
+    const targetEnv = isNight ? 0.62 : 1.25;
+    const targetKey = isNight ? 0.72 : 2.2;
+    const targetRim = isNight ? 2.65 : 1.55;
+    const targetHemi = isNight ? 0.35 : 0.85;
+    const targetRing = isNight ? 0.62 : 0.36;
+
+    if (window.gsap && !this.reducedMotion) {
+      window.gsap.to(this.scene, { environmentIntensity: targetEnv, duration: 0.7, ease: "power2.out" });
+      window.gsap.to(this.keyLight, { intensity: targetKey, duration: 0.7, ease: "power2.out" });
+      window.gsap.to(this.rimGoldLight, { intensity: targetRim, duration: 0.7, ease: "power2.out" });
+      window.gsap.to(this.hemiLight, { intensity: targetHemi, duration: 0.7, ease: "power2.out" });
+      window.gsap.to(this.ringPrimary.material, { opacity: targetRing, duration: 0.7, ease: "power2.out" });
+    } else {
+      this.scene.environmentIntensity = targetEnv;
+      this.keyLight.intensity = targetKey;
+      this.rimGoldLight.intensity = targetRim;
+      this.hemiLight.intensity = targetHemi;
+      this.ringPrimary.material.opacity = targetRing;
     }
   }
 
-  _resizeWebGL() {
+  _getResponsivePreset(presetId) {
+    const base = CAMERA_PRESETS[presetId] || CAMERA_PRESETS.front34;
+    const rect = this.containerEl.getBoundingClientRect();
+    const aspect = (rect.width || window.innerWidth) / (rect.height || window.innerHeight);
+    if (aspect >= 0.95) return base;
+    // Pull camera back on portrait mobile so full car fits cleanly nose-to-tail below top HUD
+    const distScale = Math.min(2.2, Math.max(1.4, 1.32 / Math.sqrt(Math.max(0.35, aspect))));
+    return {
+      pos: [base.pos[0] * distScale, base.pos[1] * (distScale * 0.88), base.pos[2] * distScale],
+      target: [base.target[0], base.target[1] + 0.34, base.target[2]],
+    };
+  }
+
+  setCameraPreset(presetId, animate = true) {
+    this.activePresetId = presetId || "front34";
+    const preset = this._getResponsivePreset(this.activePresetId);
+    if (animate && window.gsap && !this.reducedMotion) {
+      this.controls.autoRotate = false;
+      window.gsap.killTweensOf(this.camera.position);
+      window.gsap.killTweensOf(this.controls.target);
+      window.gsap.to(this.camera.position, {
+        x: preset.pos[0],
+        y: preset.pos[1],
+        z: preset.pos[2],
+        duration: 1.05,
+        ease: "power3.inOut",
+      });
+      window.gsap.to(this.controls.target, {
+        x: preset.target[0],
+        y: preset.target[1],
+        z: preset.target[2],
+        duration: 1.05,
+        ease: "power3.inOut",
+        onComplete: () => {
+          clearTimeout(this.resumeAutoRotateTimer);
+          this.resumeAutoRotateTimer = setTimeout(() => {
+            if (this.controls && !this.reducedMotion) this.controls.autoRotate = true;
+          }, 3500);
+        },
+      });
+    } else {
+      this.camera.position.set(...preset.pos);
+      this.controls.target.set(...preset.target);
+      this.controls.update();
+    }
+  }
+
+  resize() {
     if (!this.renderer || !this.camera) return;
-    const rect = this.stageEl.getBoundingClientRect();
+    const rect = this.containerEl.getBoundingClientRect();
     const w = Math.max(1, Math.round(rect.width));
     const h = Math.max(1, Math.round(rect.height));
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
+    if (this.activePresetId) {
+      const preset = this._getResponsivePreset(this.activePresetId);
+      this.camera.position.set(...preset.pos);
+      this.controls.target.set(...preset.target);
+      this.controls.update();
+    }
   }
 
-  // ==========================================================================
-  // MODE 2 — PRE-RENDERED 360° IMAGE SEQUENCE ON <canvas> (36–72 WebP frames)
-  // ==========================================================================
-  async _tryLoadSequenceMode(vehicle) {
-    const { count, pattern } = vehicle.turntable;
-    const frameUrl = (index) =>
-      pattern.replace("{index}", String(index + 1).padStart(3, "0"));
+  _bindLifecycle() {
+    this.resize();
+    window.addEventListener("resize", () => this.resize());
 
-    try {
-      const check = await fetch(frameUrl(0), { method: "HEAD" });
-      if (!check.ok) return false;
-    } catch {
-      return false;
+    if ("IntersectionObserver" in window) {
+      this.observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries[0]?.isIntersecting ?? true;
+          this.isInView = visible;
+          if (visible && !this.rafId) this._startLoop();
+        },
+        { threshold: 0.05 }
+      );
+      this.observer.observe(this.containerEl);
     }
-
-    this._stopWebGLLoop();
-    this.webglContainerEl.hidden = true;
-    this.rigEl.classList.add("is-3d-hidden");
-    this.canvasEl.hidden = false;
-    this.activeMode = "sequence";
-    this.seqFrames = new Array(count).fill(null);
-    this.seqFrameFloat = 0;
-    this.seqTargetFloat = 0;
-
-    // Load frame 0 immediately for instant display, then progressive 2-pass preloading
-    const loadFrame = (idx) =>
-      new Promise((resolve) => {
-        const img = new Image();
-        img.decoding = "async";
-        img.onload = () => {
-          this.seqFrames[idx] = img;
-          if (idx === 0) this._drawSequenceFrame(0);
-          resolve();
-        };
-        img.onerror = () => resolve();
-        img.src = frameUrl(idx);
-      });
-
-    await loadFrame(0);
-
-    // Pass 1: every 4th frame for immediate drag smoothness
-    const pass1 = [];
-    for (let i = 4; i < count; i += 4) pass1.push(loadFrame(i));
-    Promise.all(pass1).then(() => {
-      // Pass 2: fill all remaining intermediate frames silently
-      for (let i = 1; i < count; i++) {
-        if (i % 4 !== 0) loadFrame(i);
-      }
-    });
-
-    this.onModeChange("sequence");
-    return true;
   }
 
-  _drawSequenceFrame(frameIndex) {
-    const count = this.seqFrames.length;
-    if (!count) return;
-    const wrapped = ((Math.round(frameIndex) % count) + count) % count;
-
-    // Find nearest loaded frame so rapid dragging never blanks out
-    let img = this.seqFrames[wrapped];
-    if (!img) {
-      for (let offset = 1; offset < count; offset++) {
-        img = this.seqFrames[(wrapped + offset) % count] || this.seqFrames[(wrapped - offset + count) % count];
-        if (img) break;
-      }
-    }
-    if (!img) return;
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const rect = this.stageEl.getBoundingClientRect();
-    const cw = Math.max(1, Math.round(rect.width * dpr));
-    const ch = Math.max(1, Math.round(rect.height * dpr));
-    if (this.canvasEl.width !== cw || this.canvasEl.height !== ch) {
-      this.canvasEl.width = cw;
-      this.canvasEl.height = ch;
-    }
-
-    const ctx = this.canvasEl.getContext("2d");
-    // Cover-fit anchored at 50% / 56% just like CSS object-position: center 56%
-    const imgRatio = img.naturalWidth / img.naturalHeight;
-    const canvasRatio = cw / ch;
-    let drawW, drawH, drawX, drawY;
-    if (canvasRatio > imgRatio) {
-      drawW = cw;
-      drawH = cw / imgRatio;
-      drawX = 0;
-      drawY = (ch - drawH) * 0.56;
-    } else {
-      drawH = ch;
-      drawW = ch * imgRatio;
-      drawX = (cw - drawW) * 0.5;
-      drawY = 0;
-    }
-    ctx.clearRect(0, 0, cw, ch);
-    ctx.drawImage(img, drawX, drawY, drawW, drawH);
-  }
-
-  _ensureSequenceLoop() {
-    if (this.seqRafId !== null) return;
+  _startLoop() {
+    if (this.rafId || this.isDestroyed) return;
     const tick = () => {
-      this.seqFrameFloat += (this.seqTargetFloat - this.seqFrameFloat) * 0.16;
-      this._drawSequenceFrame(this.seqFrameFloat);
-      if (this.seqDragging || Math.abs(this.seqTargetFloat - this.seqFrameFloat) > 0.02) {
-        this.seqRafId = requestAnimationFrame(tick);
-      } else {
-        this.seqFrameFloat = this.seqTargetFloat;
-        this._drawSequenceFrame(this.seqFrameFloat);
-        this.seqRafId = null;
+      if (!this.isInView || this.isDestroyed) {
+        this.rafId = null;
+        return;
       }
+      this.controls.update();
+      this.renderer.render(this.scene, this.camera);
+      this.rafId = requestAnimationFrame(tick);
     };
-    this.seqRafId = requestAnimationFrame(tick);
-  }
-
-  _stopSequenceLoop() {
-    if (this.seqRafId !== null) {
-      cancelAnimationFrame(this.seqRafId);
-      this.seqRafId = null;
-    }
-  }
-
-  _bindSequencePointerEvents() {
-    this.canvasEl.addEventListener("pointerdown", (e) => {
-      if (this.activeMode !== "sequence") return;
-      this.seqDragging = true;
-      this.seqStartX = e.clientX;
-      this.seqStartFrame = this.seqTargetFloat;
-      this.canvasEl.setPointerCapture(e.pointerId);
-      this._ensureSequenceLoop();
-    });
-
-    this.canvasEl.addEventListener("pointermove", (e) => {
-      if (!this.seqDragging || this.activeMode !== "sequence") return;
-      const dx = e.clientX - this.seqStartX;
-      const pixelsPerFullTurn = Math.max(420, this.stageEl.clientWidth * 0.65);
-      this.seqTargetFloat = this.seqStartFrame - (dx / pixelsPerFullTurn) * this.seqFrames.length;
-      this._ensureSequenceLoop();
-    });
-
-    const stop = () => {
-      this.seqDragging = false;
-    };
-    this.canvasEl.addEventListener("pointerup", stop);
-    this.canvasEl.addEventListener("pointercancel", stop);
-  }
-
-  // ==========================================================================
-  // MODE 3 — CLEAN 3-VIEW STUDIO FALLBACK
-  // ==========================================================================
-  _activateStudioFallback() {
-    this._stopWebGLLoop();
-    this._stopSequenceLoop();
-    this.canvasEl.hidden = true;
-    this.webglContainerEl.hidden = true;
-    this.rigEl.classList.remove("is-3d-hidden");
-    this.activeMode = "studio";
-    this.onModeChange("studio");
-  }
-
-  _bindResize() {
-    window.addEventListener("resize", () => {
-      if (this.activeMode === "glb") this._resizeWebGL();
-      if (this.activeMode === "sequence") this._drawSequenceFrame(this.seqFrameFloat);
-    });
+    this.rafId = requestAnimationFrame(tick);
   }
 }

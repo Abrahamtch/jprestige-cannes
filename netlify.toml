@@ -29,11 +29,21 @@
   status = 404
   force = true
 
-# Cache long terme sur les rendus 3D et visuels
+# Cache long terme sur les modèles 3D GLB, décodeur Draco et visuels
 [[headers]]
-  for = "/assets/images/*"
+  for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/assets/models/*.glb"
+  [headers.values]
+    Content-Type = "model/gltf-binary"
+
+[[headers]]
+  for = "/assets/draco/*.wasm"
+  [headers.values]
+    Content-Type = "application/wasm"
 
 # En-têtes de sécurité globaux
 [[headers]]

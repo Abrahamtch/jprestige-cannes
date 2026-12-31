@@ -4,33 +4,45 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Page introuvable — JPrestige Cannes</title>
+  <meta name="theme-color" content="#050608" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter:wght@400;500&family=Outfit:wght@500;600&display=swap" rel="stylesheet" />
   <style>
-    .not-found {
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
       min-height: 100svh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      display: grid;
+      place-items: center;
+      background: #050608;
+      color: #F6F4EF;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      padding: 24px;
       text-align: center;
-      padding: 32px 24px;
-      gap: 16px;
     }
-    .not-found p {
-      color: var(--ink-2);
-      max-width: 42ch;
+    main { max-width: 480px; }
+    .brand { display: block; font-family: "Outfit", sans-serif; font-size: 0.9rem; letter-spacing: 0.16em; color: #D6B485; margin-bottom: 24px; }
+    h1 { font-family: "Outfit", sans-serif; font-weight: 500; font-size: clamp(2.1rem, 5vw, 3.1rem); line-height: 1.06; letter-spacing: -0.03em; margin-bottom: 16px; }
+    h1 em { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; color: #D6B485; }
+    p { font-size: 0.96rem; color: #A3A8B5; margin-bottom: 28px; line-height: 1.6; }
+    a {
+      display: inline-flex;
+      padding: 13px 26px;
+      border-radius: 999px;
+      background: #D6B485;
+      color: #07080B;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
     }
   </style>
 </head>
 <body>
-  <main class="not-found">
-    <span class="kicker">Erreur 404 · JPrestige Cannes</span>
-    <h1 class="display-title display-title--sm">Cette adresse est <em>introuvable.</em></h1>
-    <p>Retrouvez nos trois véhicules et le simulateur de séjour directement sur la page principale.</p>
-    <a href="/" class="btn-dark" style="margin-top: 8px;">Retourner à l'accueil</a>
+  <main>
+    <span class="brand">JPRESTIGE · CANNES</span>
+    <h1>Cette page n'est plus <em>au garage.</em></h1>
+    <p>Retournez au showroom 3D pour inspecter nos véhicules disponibles à Cannes et sur la Côte d'Azur.</p>
+    <a href="/">Retour au showroom 3D</a>
   </main>
 </body>
 </html>
