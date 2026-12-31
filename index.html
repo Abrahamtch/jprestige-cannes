@@ -81,6 +81,11 @@
         </div>
 
         <div class="hero-stage" id="hero-stage" role="region" aria-label="Aperçu du véhicule" tabindex="0">
+          <!-- Couches 360° temps réel (WebGL Three.js .glb) ou séquence Blender (<canvas>) -->
+          <div id="hero-webgl-stage" class="hero-360-layer" hidden aria-label="Modèle 3D interactif à 360°"></div>
+          <canvas id="hero-turntable-canvas" class="hero-360-layer" hidden aria-label="Vue interactive à 360°"></canvas>
+
+          <!-- Couches studio 3 vues (fallback propre tant qu'aucun .glb ou séquence 36 frames n'est branché) -->
           <div class="hero-stage__3d" id="hero-3d-rig">
             <img
               id="hero-car-front"
@@ -116,18 +121,23 @@
           </div>
 
           <div class="hero-orbit-cue">
-            <button type="button" class="hero-orbit-btn" id="hero-orbit-btn" aria-label="Changer d'angle de vue">
+            <!-- Affiché automatiquement en mode vrai 360° (.glb ou séquence 36 frames) -->
+            <div class="hero-360-label" id="hero-360-label" hidden>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                 <path d="M21 12c0 2.76-4.03 5-9 5s-9-2.24-9-5c0-1.65 1.44-3.11 3.66-4.02" stroke-linecap="round"/>
                 <path d="M18.34 7.98C20.01 8.89 21 10.35 21 12" stroke-linecap="round"/>
                 <path d="M14 14.5L11.5 17L14 19.5" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
               <span>Faites-la tourner</span>
-            </button>
-            <div class="hero-angle-dots" role="tablist" aria-label="Angles de vue">
-              <button type="button" class="angle-dot is-active" data-angle="0" role="tab" aria-selected="true" aria-label="Vue avant"></button>
-              <button type="button" class="angle-dot" data-angle="1" role="tab" aria-selected="false" aria-label="Vue profil"></button>
-              <button type="button" class="angle-dot" data-angle="2" role="tab" aria-selected="false" aria-label="Vue détail"></button>
+            </div>
+
+            <!-- Affiché en mode 3 vues studio (honnête, sobre et fluide) -->
+            <div class="hero-views-bar" id="hero-views-bar" role="tablist" aria-label="Angles studio">
+              <button type="button" class="hero-view-btn is-active" data-angle="0" role="tab" aria-selected="true">Trois-quarts</button>
+              <span class="hero-view-sep" aria-hidden="true">·</span>
+              <button type="button" class="hero-view-btn" data-angle="1" role="tab" aria-selected="false">Profil</button>
+              <span class="hero-view-sep" aria-hidden="true">·</span>
+              <button type="button" class="hero-view-btn" data-angle="2" role="tab" aria-selected="false">Détail</button>
             </div>
           </div>
         </div>

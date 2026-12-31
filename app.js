@@ -1,4 +1,5 @@
 import { SITE_CONFIG } from "./site.config.js";
+import { Hero360Engine } from "./hero360.js";
 
 // ============================================================================
 // ÉTAT PARTAGÉ
@@ -215,8 +216,27 @@ function initHero() {
   const carDetail = document.getElementById("hero-car-detail");
   const stage = document.getElementById("hero-stage");
   const rig = document.getElementById("hero-3d-rig");
-  const orbitBtn = document.getElementById("hero-orbit-btn");
-  const dots = Array.from(document.querySelectorAll(".angle-dot"));
+  const canvasEl = document.getElementById("hero-turntable-canvas");
+  const webglEl = document.getElementById("hero-webgl-stage");
+  const cue360 = document.getElementById("hero-360-label");
+  const viewsBar = document.getElementById("hero-views-bar");
+  const viewBtns = Array.from(document.querySelectorAll(".hero-view-btn"));
+
+  let currentHeroMode = "studio";
+
+  const engine360 = new Hero360Engine({
+    stageEl: stage,
+    rigEl: rig,
+    canvasEl,
+    webglContainerEl: webglEl,
+    reducedMotion: prefersReducedMotion,
+    onModeChange: (mode) => {
+      currentHeroMode = mode;
+      const isTrue360 = mode === "glb" || mode === "sequence";
+      cue360.hidden = !isTrue360;
+      viewsBar.hidden = isTrue360;
+    },
+  });
 
   SITE_CONFIG.vehicles.forEach((v, idx) => {
     const btn = document.createElement("button");
@@ -287,10 +307,10 @@ function initHero() {
   function setAngleMode(mode) {
     const wrapped = ((mode % 3) + 3) % 3;
     state.heroAngleMode = wrapped;
-    dots.forEach((d) => {
-      const active = Number(d.dataset.angle) === wrapped;
-      d.classList.toggle("is-active", active);
-      d.setAttribute("aria-selected", String(active));
+    viewBtns.forEach((b) => {
+      const active = Number(b.dataset.angle) === wrapped;
+      b.classList.toggle("is-active", active);
+      b.setAttribute("aria-selected", String(active));
     });
     carFront.classList.toggle("is-visible", wrapped === 0);
     carSide.classList.toggle("is-visible", wrapped === 1);
@@ -298,6 +318,7 @@ function initHero() {
   }
 
   stage.addEventListener("pointerdown", (e) => {
+    if (currentHeroMode !== "studio") return;
     if (e.target.closest(".hero-orbit-cue")) return;
     isDragging = true;
     startX = e.clientX;
@@ -307,21 +328,21 @@ function initHero() {
   });
 
   stage.addEventListener("pointermove", (e) => {
-    if (!isDragging) return;
+    if (!isDragging || currentHeroMode !== "studio") return;
     const dx = e.clientX - startX;
-    targetShift = Math.max(-18, Math.min(18, dx * 0.08));
     dragAccum = dx;
+    targetShift = Math.max(-24, Math.min(24, dx * 0.12));
     ensureHeroTick();
-    if (Math.abs(dragAccum) > 95) {
-      setAngleMode(state.heroAngleMode + (dragAccum > 0 ? 1 : -1));
-      startX = e.clientX;
-      dragAccum = 0;
-      targetShift = 0;
-    }
   });
 
   const endDrag = () => {
+    if (!isDragging) return;
     isDragging = false;
+    // Switch view cleanly ONLY on intentional swipe release (no abrupt mid-drag snap)
+    if (Math.abs(dragAccum) > 60) {
+      setAngleMode(state.heroAngleMode + (dragAccum < 0 ? 1 : -1));
+    }
+    dragAccum = 0;
     targetShift = 0;
     ensureHeroTick();
   };
@@ -329,6 +350,7 @@ function initHero() {
   stage.addEventListener("pointercancel", endDrag);
 
   stage.addEventListener("keydown", (e) => {
+    if (currentHeroMode !== "studio") return;
     if (e.key === "ArrowRight") {
       e.preventDefault();
       setAngleMode(state.heroAngleMode + 1);
@@ -338,9 +360,8 @@ function initHero() {
     }
   });
 
-  orbitBtn.addEventListener("click", () => setAngleMode(state.heroAngleMode + 1));
-  dots.forEach((dot) => {
-    dot.addEventListener("click", () => setAngleMode(Number(dot.dataset.angle)));
+  viewBtns.forEach((btn) => {
+    btn.addEventListener("click", () => setAngleMode(Number(btn.dataset.angle)));
   });
 
   let t1 = null;
@@ -372,6 +393,7 @@ function initHero() {
       t1 = setTimeout(() => {
         loadVehicleAngles(v);
         setAngleMode(0);
+        engine360.setVehicle(v);
         t2 = setTimeout(() => blackout.classList.remove("is-flashing"), 180);
       }, 220);
     } else {
@@ -379,6 +401,7 @@ function initHero() {
       blackout.classList.remove("is-flashing");
       loadVehicleAngles(v);
       setAngleMode(0);
+      engine360.setVehicle(v);
     }
   }
 

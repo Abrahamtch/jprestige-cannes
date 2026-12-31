@@ -59,6 +59,11 @@ export const SITE_CONFIG = {
         profile: "assets/images/profile-cayenne.webp",
         macro: "assets/images/macro-cayenne-grille.webp",
       },
+      // Activer le vrai 360° dès qu'un modèle .glb ou une séquence Blender 36 frames est ajouté :
+      // model3d: { src: "assets/models/cayenne.glb", targetLength: 4.93 },
+      // turntable: { count: 36, pattern: "assets/turntable/cayenne/{index}.webp" },
+      model3d: null,
+      turntable: null,
       garagePinPosition: { x: 78, y: 40 },
     },
     {
@@ -94,6 +99,10 @@ export const SITE_CONFIG = {
         profile: "assets/images/profile-classee.webp",
         macro: "assets/images/macro-classee-grille.webp",
       },
+      // model3d: { src: "assets/models/classe-e.glb", targetLength: 4.95 },
+      // turntable: { count: 36, pattern: "assets/turntable/classe-e/{index}.webp" },
+      model3d: null,
+      turntable: null,
       garagePinPosition: { x: 20, y: 43 },
     },
     {
@@ -129,6 +138,10 @@ export const SITE_CONFIG = {
         profile: "assets/images/profile-cle.webp",
         macro: "assets/images/macro-cle-light.webp",
       },
+      // model3d: { src: "assets/models/cle-cab.glb", targetLength: 4.85 },
+      // turntable: { count: 36, pattern: "assets/turntable/cle-cab/{index}.webp" },
+      model3d: null,
+      turntable: null,
       garagePinPosition: { x: 50, y: 44 },
     },
   ],
