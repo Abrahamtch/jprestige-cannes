@@ -10,8 +10,7 @@ const state = {
   chauffeur: false,
   pickupId: "garage",
   scopeId: "cote-azur",
-  scenarioId: "croisette",
-  destinationId: "antibes",
+  itineraryId: "antibes",
   activeInspectionId: "front",
   heroAngleMode: 0,
 };
@@ -76,7 +75,7 @@ function scrollToTarget(selector) {
   const el = document.querySelector(selector);
   if (!el) return;
   if (lenis) {
-    lenis.scrollTo(el, { offset: -16, duration: 1.15 });
+    lenis.scrollTo(el, { offset: -20, duration: 1.15 });
   } else {
     el.scrollIntoView({ behavior: "smooth" });
   }
@@ -90,7 +89,6 @@ function preloadHeroAssets() {
     urls.add(v.images.heroDetail);
     urls.add(v.images.heroLed);
   });
-  // Defer non-LCP preloads cleanly to idle time
   const run = () => {
     urls.forEach((src) => {
       const img = new Image();
@@ -105,8 +103,18 @@ function preloadHeroAssets() {
   }
 }
 
+// Central vehicle change broadcast so Hero, Configurator, Routes & Form stay in lockstep
+function setSelectedVehicle(vehicleId, options = {}) {
+  const { flashHero = false, animateBlueprint = false } = options;
+  state.vehicleId = getVehicle(vehicleId).id;
+  if (window.__syncHeroVehicle) window.__syncHeroVehicle(state.vehicleId, flashHero);
+  if (window.__syncConfigurator) window.__syncConfigurator(animateBlueprint);
+  if (window.__updateItineraryFuel) window.__updateItineraryFuel();
+  syncBookingFormFromState(false);
+}
+
 // ============================================================================
-// 1. SCROLL FLUIDE & NAVIGATION ADAPTATIVE
+// 1. SCROLL FLUIDE & EN-TÊTE ADAPTATIF
 // ============================================================================
 function initSmoothScroll() {
   if (window.gsap && window.ScrollTrigger) {
@@ -156,58 +164,51 @@ function initSmoothScroll() {
   }
 }
 
-function initAdaptiveNavbar() {
-  const nav = document.getElementById("site-nav");
-  const links = Array.from(document.querySelectorAll(".nav-link"));
+function initTopbar() {
+  const bar = document.getElementById("topbar");
+  const links = Array.from(document.querySelectorAll(".topbar__link"));
   const sections = Array.from(
-    document.querySelectorAll("section[data-nav-theme], footer[data-nav-theme]")
+    document.querySelectorAll("section[data-topbar-theme], footer[data-topbar-theme]")
   );
 
-  function updateNavAtScroll() {
-    const probeY = 52;
-    let currentTheme = "light";
-    let activeSectionId = "accueil";
+  function updateTopbar() {
+    const probeY = 44;
+    let theme = "light";
+    let activeId = "accueil";
 
     for (const sec of sections) {
       const rect = sec.getBoundingClientRect();
       if (rect.top <= probeY && rect.bottom >= probeY) {
-        currentTheme = sec.dataset.navTheme || "light";
-        if (sec.id) activeSectionId = sec.id;
+        theme = sec.dataset.topbarTheme || "light";
+        if (sec.id) activeId = sec.id;
         break;
       }
     }
 
-    nav.classList.toggle("is-dark", currentTheme === "dark");
+    bar.classList.toggle("is-over-dark", theme === "dark");
 
-    const navMap = {
-      accueil: "accueil",
-      manifesto: "accueil",
-      flotte: "flotte",
-      usage: "flotte",
-      details: "flotte",
-      trajet: "trajet",
-      corniche: "trajet",
-      inspection: "trajet",
-      tarifs: "tarifs",
-      livraison: "tarifs",
-      faq: "tarifs",
-      reserver: "tarifs",
+    const map = {
+      collection: "collection",
+      matieres: "collection",
+      simulateur: "simulateur",
+      conciergerie: "conciergerie",
+      itineraires: "itineraires",
     };
-    const mapped = navMap[activeSectionId] || "accueil";
+    const mapped = map[activeId] || "";
     links.forEach((l) => l.classList.toggle("is-active", l.dataset.section === mapped));
   }
 
-  window.addEventListener("scroll", updateNavAtScroll, { passive: true });
-  if (lenis) lenis.on("scroll", updateNavAtScroll);
-  updateNavAtScroll();
+  window.addEventListener("scroll", updateTopbar, { passive: true });
+  if (lenis) lenis.on("scroll", updateTopbar);
+  updateTopbar();
 }
 
 // ============================================================================
-// 2. HERO STUDIO — 0 % CPU AU REPOS & TRANSITION LED
+// 2. CHAPITRE 1 — HERO SHOWROOM + MOTEUR 360° HYBRIDE
 // ============================================================================
 function initHero() {
   const tabsWrap = document.getElementById("hero-fleet-tabs");
-  const indicator = document.getElementById("hero-fleet-indicator");
+  const leadEl = document.getElementById("hero-vehicle-lead");
   const reserveBtn = document.getElementById("hero-reserve-btn");
   const blackout = document.getElementById("hero-blackout");
   const ledImg = document.getElementById("hero-led-img");
@@ -238,29 +239,28 @@ function initHero() {
     },
   });
 
-  SITE_CONFIG.vehicles.forEach((v, idx) => {
+  SITE_CONFIG.vehicles.forEach((v) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    const isActive = v.id === state.vehicleId;
-    btn.className = `fleet-tab${isActive ? " is-active" : ""}`;
+    const active = v.id === state.vehicleId;
+    btn.className = `fleet-tab${active ? " is-active" : ""}`;
     btn.dataset.vehicleId = v.id;
     btn.setAttribute("role", "tab");
-    btn.setAttribute("aria-selected", String(isActive));
+    btn.setAttribute("aria-selected", String(active));
     btn.innerHTML = `
-      <div>
-        <span class="fleet-tab__name">${v.name}</span>
-        <span class="fleet-tab__cat">${v.category}</span>
+      <div class="fleet-tab__top">
+        <span class="fleet-tab__name">${v.shortName}</span>
+        <span class="fleet-tab__price">${formatEuro(v.dailyRate)} / j</span>
       </div>
-      <div class="fleet-tab__price">
-        <span class="fleet-tab__amount">${formatEuro(v.dailyRate)}</span>
-        <span class="fleet-tab__unit">par jour</span>
-      </div>
+      <span class="fleet-tab__meta">${v.category}</span>
     `;
-    btn.addEventListener("click", () => selectHeroVehicle(v.id, true));
+    btn.addEventListener("click", () =>
+      setSelectedVehicle(v.id, { flashHero: true, animateBlueprint: false })
+    );
     tabsWrap.appendChild(btn);
   });
 
-  // On-demand rAF loop: runs ONLY while dragging/settling -> 0% idle CPU/GPU
+  // 0% idle CPU rig swipe
   let targetShift = 0;
   let currentShift = 0;
   let isDragging = false;
@@ -277,7 +277,6 @@ function initHero() {
     if (!prefersReducedMotion) {
       rig.style.transform = `translate3d(${currentShift.toFixed(2)}px, 0, 0) scale(1.03)`;
     }
-
     if (isDragging || Math.abs(targetShift - currentShift) > 0.05) {
       rafId = requestAnimationFrame(stepHeroRig);
     } else {
@@ -290,18 +289,16 @@ function initHero() {
   }
 
   function ensureHeroTick() {
-    if (rafId === null) {
-      rafId = requestAnimationFrame(stepHeroRig);
-    }
+    if (rafId === null) rafId = requestAnimationFrame(stepHeroRig);
   }
 
   function loadVehicleAngles(v) {
     carFront.src = v.images.heroFront;
-    carFront.alt = `${v.fullName} — trois-quarts avant`;
+    carFront.alt = `${v.name} — trois-quarts avant`;
     carSide.src = v.images.heroSide;
-    carSide.alt = `${v.fullName} — profil`;
+    carSide.alt = `${v.name} — profil`;
     carDetail.src = v.images.heroDetail;
-    carDetail.alt = `${v.fullName} — détail`;
+    carDetail.alt = `${v.name} — détail`;
   }
 
   function setAngleMode(mode) {
@@ -319,7 +316,6 @@ function initHero() {
 
   stage.addEventListener("pointerdown", (e) => {
     if (currentHeroMode !== "studio") return;
-    if (e.target.closest(".hero-orbit-cue")) return;
     isDragging = true;
     startX = e.clientX;
     dragAccum = 0;
@@ -338,7 +334,6 @@ function initHero() {
   const endDrag = () => {
     if (!isDragging) return;
     isDragging = false;
-    // Switch view cleanly ONLY on intentional swipe release (no abrupt mid-drag snap)
     if (Math.abs(dragAccum) > 60) {
       setAngleMode(state.heroAngleMode + (dragAccum < 0 ? 1 : -1));
     }
@@ -366,23 +361,20 @@ function initHero() {
 
   let t1 = null;
   let t2 = null;
+  let renderedHeroVehicleId = null;
 
-  function selectHeroVehicle(vehicleId, animateFlash = true) {
-    const idx = SITE_CONFIG.vehicles.findIndex((v) => v.id === vehicleId);
-    if (idx === -1) return;
-    const v = SITE_CONFIG.vehicles[idx];
-    state.vehicleId = v.id;
-
-    tabsWrap.querySelectorAll(".fleet-tab").forEach((t, i) => {
-      const active = i === idx;
+  function renderHeroVehicle(vehicleId, animateFlash = false) {
+    const v = getVehicle(vehicleId);
+    tabsWrap.querySelectorAll(".fleet-tab").forEach((t) => {
+      const active = t.dataset.vehicleId === v.id;
       t.classList.toggle("is-active", active);
       t.setAttribute("aria-selected", String(active));
     });
-    indicator.style.transform = `translateX(${idx * 100}%)`;
-    reserveBtn.textContent = `Je réserve ${v.article} ${v.name}`;
+    leadEl.textContent = v.heroLead;
+    reserveBtn.textContent = `Configurer la ${v.shortName}`;
 
-    syncBookingFormFromState();
-    if (window.__updateCockpitFuel) window.__updateCockpitFuel();
+    if (renderedHeroVehicleId === v.id && !animateFlash) return;
+    renderedHeroVehicleId = v.id;
 
     clearTimeout(t1);
     clearTimeout(t2);
@@ -405,47 +397,33 @@ function initHero() {
     }
   }
 
-  reserveBtn.addEventListener("click", () => {
-    syncBookingFormFromState();
-    scrollToTarget("#reserver");
-  });
+  reserveBtn.addEventListener("click", () => scrollToTarget("#simulateur"));
 
-  selectHeroVehicle(state.vehicleId, false);
-  window.__selectHeroVehicleSilent = (id) => selectHeroVehicle(id, false);
+  window.__syncHeroVehicle = renderHeroVehicle;
+  renderHeroVehicle(state.vehicleId, false);
 }
 
 // ============================================================================
-// 3. MANIFESTE — RÉVÉLATION AU SCROLL
+// 3. CHAPITRE 2 — L'ENGAGEMENT
 // ============================================================================
-function initManifesto() {
-  const container = document.getElementById("manifesto-text");
-  container.innerHTML = SITE_CONFIG.manifesto.words
-    .map((w) => `<span class="manifesto-word">${w}</span>`)
+function initCommitments() {
+  const wrap = document.getElementById("ethos-metrics");
+  wrap.innerHTML = SITE_CONFIG.commitments
+    .map(
+      (c) => `
+      <div class="ethos-metric">
+        <strong>${c.figure}</strong>
+        <p>${c.label}</p>
+      </div>
+    `
+    )
     .join("");
-
-  const words = container.querySelectorAll(".manifesto-word");
-
-  if (window.gsap && window.ScrollTrigger && !prefersReducedMotion) {
-    window.gsap.to(words, {
-      opacity: 1,
-      stagger: 0.08,
-      ease: "none",
-      scrollTrigger: {
-        trigger: "#manifesto",
-        start: "top 78%",
-        end: "bottom 46%",
-        scrub: 0.7,
-      },
-    });
-  } else {
-    words.forEach((w) => (w.style.opacity = "1"));
-  }
 }
 
 // ============================================================================
-// 4. LE GARAGE AU SCROLL (DESKTOP ÉPINGLÉ / MOBILE TACTILE FLUIDE)
+// 4. CHAPITRE 3 — GARAGE CHEMIN DES ARBOUSIERS AU SCROLL
 // ============================================================================
-function initGarageScrollytelling() {
+function initGarage() {
   const viewport = document.getElementById("garage-viewport");
   const pillsWrap = document.getElementById("garage-model-pills");
   const pinsOverlay = document.getElementById("garage-pins-overlay");
@@ -460,7 +438,7 @@ function initGarageScrollytelling() {
 
   const garageVehicles = SITE_CONFIG.garageOrder.map(getVehicle);
   const stopProgressMap = { "classe-e": 0.42, "cle-cab": 0.62, cayenne: 0.80 };
-  const mobileCameraTargets = {
+  const mobileCameras = {
     "classe-e": { scale: 2.0, xPercent: 48, yPercent: -6 },
     "cle-cab": { scale: 2.0, xPercent: 0, yPercent: -6 },
     cayenne: { scale: 2.0, xPercent: -48, yPercent: -6 },
@@ -487,26 +465,26 @@ function initGarageScrollytelling() {
     if (phase === "door") {
       activeGarageVehicleId = null;
       captionEl.textContent = isDesktopPinned
-        ? "Derrière cette porte, les trois voitures du site. Descendez, elle se lève."
-        : "Derrière cette porte, les trois voitures du site. Touchez pour entrer.";
+        ? "Trois places préparées chaque matin avant les premiers départs. Faites défiler pour ouvrir."
+        : "Trois places préparées chaque matin. Touchez la porte pour entrer.";
       priceEl.textContent = "";
       takeBtn.classList.add("is-hidden");
     } else if (phase === "wide") {
       activeGarageVehicleId = null;
-      captionEl.textContent = "Laquelle rentre avec vous ? Touchez-la.";
+      captionEl.textContent = "Sélectionnez directement un véhicule pour ajuster votre séjour.";
       priceEl.textContent = "";
       takeBtn.classList.add("is-hidden");
     } else {
       const v = getVehicle(phase);
       activeGarageVehicleId = v.id;
-      captionEl.textContent = v.garageDescription;
-      priceEl.textContent = `${formatEuro(v.dailyRate)} par jour`;
-      takeBtn.textContent = `Je prends ${v.article} ${v.name}`;
+      captionEl.textContent = v.garageNote;
+      priceEl.textContent = `${formatEuro(v.dailyRate)} / jour`;
+      takeBtn.textContent = `Configurer la ${v.shortName}`;
       takeBtn.classList.remove("is-hidden");
     }
   }
 
-  function jumpToGarageStop(stopKey) {
+  function jumpToStop(stopKey) {
     if (isDesktopPinned && garageScrollTrigger) {
       const frac = stopProgressMap[stopKey] ?? 0.42;
       const targetScroll =
@@ -517,12 +495,11 @@ function initGarageScrollytelling() {
       return;
     }
 
-    // Tactile mobile / reduced-motion instant camera glide
-    const cam = mobileCameraTargets[stopKey] || mobileCameraTargets.wide;
+    const cam = mobileCameras[stopKey] || mobileCameras.wide;
     if (window.gsap) {
       window.gsap.to(doorPanel, { yPercent: -102, duration: 0.45, ease: "power2.out" });
       window.gsap.to(facadeRig, { opacity: 0, duration: 0.35, ease: "power2.out" });
-      window.gsap.to(interiorImg, { ...cam, duration: 0.65, ease: "power2.inOut" });
+      window.gsap.to(interiorImg, { ...cam, duration: 0.6, ease: "power2.inOut" });
     } else {
       facadeRig.style.opacity = "0";
     }
@@ -536,16 +513,14 @@ function initGarageScrollytelling() {
     btn.dataset.stopKey = v.id;
     btn.setAttribute("role", "tab");
     btn.setAttribute("aria-selected", "false");
-    btn.textContent = v.name;
-    btn.addEventListener("click", () => jumpToGarageStop(v.id));
+    btn.textContent = v.shortName;
+    btn.addEventListener("click", () => jumpToStop(v.id));
     pillsWrap.appendChild(btn);
   });
 
   viewport.addEventListener("click", (e) => {
     if (e.target.closest(".garage-pin-tag")) return;
-    if (viewport.classList.contains("is-door-closed")) {
-      jumpToGarageStop("classe-e");
-    }
+    if (viewport.classList.contains("is-door-closed")) jumpToStop("classe-e");
   });
 
   garageVehicles.forEach((v) => {
@@ -555,31 +530,26 @@ function initGarageScrollytelling() {
     pin.style.left = `${v.garagePinPosition.x}%`;
     pin.style.top = `${v.garagePinPosition.y}%`;
     pin.innerHTML = `
-      <span>${v.name}</span>
+      <span>${v.shortName}</span>
       <span class="garage-pin-tag__price">${formatEuro(v.dailyRate)}</span>
     `;
     pin.addEventListener("click", () => {
-      state.vehicleId = v.id;
-      if (window.__selectHeroVehicleSilent) window.__selectHeroVehicleSilent(v.id);
-      syncBookingFormFromState();
-      scrollToTarget("#reserver");
+      setSelectedVehicle(v.id);
+      scrollToTarget("#simulateur");
     });
     pinsOverlay.appendChild(pin);
   });
 
   takeBtn.addEventListener("click", () => {
     if (activeGarageVehicleId) {
-      state.vehicleId = activeGarageVehicleId;
-      if (window.__selectHeroVehicleSilent) window.__selectHeroVehicleSilent(activeGarageVehicleId);
-      syncBookingFormFromState();
-      scrollToTarget("#reserver");
+      setSelectedVehicle(activeGarageVehicleId);
+      scrollToTarget("#simulateur");
     }
   });
 
   if (window.gsap && window.ScrollTrigger && !prefersReducedMotion) {
     const mm = window.gsap.matchMedia();
 
-    // Desktop & tablet landscape: full pinned mechanical door lift + 3-car camera pan
     mm.add("(min-width: 721px)", () => {
       isDesktopPinned = true;
       lastPhase = "";
@@ -591,9 +561,9 @@ function initGarageScrollytelling() {
 
       const tl = window.gsap.timeline({
         scrollTrigger: {
-          trigger: "#flotte",
+          trigger: "#collection",
           start: "top top",
-          end: "+=340%",
+          end: "+=330%",
           pin: "#garage-pin",
           scrub: 0.85,
           anticipatePin: 1,
@@ -628,7 +598,6 @@ function initGarageScrollytelling() {
       };
     });
 
-    // Mobile: natural non-blocking scroll, smooth door reveal on entry + instant tap between cars
     mm.add("(max-width: 720px)", () => {
       isDesktopPinned = false;
       lastPhase = "";
@@ -638,7 +607,7 @@ function initGarageScrollytelling() {
       updateGarageUI("door");
 
       const st = window.ScrollTrigger.create({
-        trigger: "#flotte",
+        trigger: "#collection",
         start: "top 58%",
         once: true,
         onEnter: () => {
@@ -656,283 +625,172 @@ function initGarageScrollytelling() {
 }
 
 // ============================================================================
-// 5. SCÉNARIOS & PROFILS COTÉS
+// 5. CHAPITRE 4 — CONFIGURATEUR DE SÉJOUR UNIFIÉ
 // ============================================================================
-function initUsageScenarios() {
-  const pillsWrap = document.getElementById("scenario-pills");
+function initConfigurator() {
+  const modelTabsWrap = document.getElementById("config-model-tabs");
+  const presetsWrap = document.getElementById("duration-presets");
+  const selfBtn = document.getElementById("mode-self-btn");
+  const chauffeurBtn = document.getElementById("mode-chauffeur-btn");
+  const slider = document.getElementById("days-slider");
+  const daysLabel = document.getElementById("slider-days-label");
+  const minusBtn = document.getElementById("days-minus");
+  const plusBtn = document.getElementById("days-plus");
+
   const carImg = document.getElementById("blueprint-car-img");
   const heightLabel = document.getElementById("dim-height-label");
   const lengthLabel = document.getElementById("dim-length-label");
-  const pitchEl = document.getElementById("usage-pitch");
-  const ctaBtn = document.getElementById("usage-cta-btn");
-  const specsList = document.getElementById("usage-specs-list");
+  const pitchEl = document.getElementById("config-pitch");
 
-  SITE_CONFIG.scenarios.forEach((sc) => {
+  const quoteName = document.getElementById("quote-model-name");
+  const quoteSub = document.getElementById("quote-unit-rate");
+  const quoteTotal = document.getElementById("quote-total");
+  const specsList = document.getElementById("config-specs");
+  const cautionNote = document.getElementById("quote-caution-note");
+  const bookBtn = document.getElementById("config-book-btn");
+  const compareWrap = document.getElementById("fleet-compare");
+
+  const orderedVehicles = SITE_CONFIG.garageOrder.map(getVehicle);
+
+  orderedVehicles.forEach((v) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "scenario-pill";
-    btn.dataset.scenarioId = sc.id;
+    btn.className = "pill-btn";
+    btn.dataset.vehicleId = v.id;
     btn.setAttribute("role", "tab");
-    btn.setAttribute("aria-selected", "false");
-    btn.textContent = sc.label;
-    btn.addEventListener("click", () => selectScenario(sc.id, true));
-    pillsWrap.appendChild(btn);
+    btn.textContent = v.name;
+    btn.addEventListener("click", () =>
+      setSelectedVehicle(v.id, { animateBlueprint: true })
+    );
+    modelTabsWrap.appendChild(btn);
   });
 
-  function selectScenario(scenarioId, animate = true) {
-    const sc = SITE_CONFIG.scenarios.find((s) => s.id === scenarioId) || SITE_CONFIG.scenarios[0];
-    const v = getVehicle(sc.vehicleId);
-    state.scenarioId = sc.id;
+  SITE_CONFIG.durationPresets.forEach((preset) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pill-btn";
+    btn.dataset.days = String(preset.days);
+    btn.textContent = preset.label;
+    btn.addEventListener("click", () => {
+      state.days = preset.days;
+      renderConfigurator(false);
+      syncBookingFormFromState(true);
+    });
+    presetsWrap.appendChild(btn);
+  });
 
-    pillsWrap.querySelectorAll(".scenario-pill").forEach((b) => {
-      const active = b.dataset.scenarioId === sc.id;
+  let lastBlueprintVehicle = null;
+
+  function renderConfigurator(animateBlueprint = false) {
+    const v = getVehicle(state.vehicleId);
+    const d = state.days;
+    const clampedSlider = Math.min(30, Math.max(1, d));
+
+    slider.value = String(clampedSlider);
+    const pct = ((clampedSlider - 1) / 29) * 100;
+    slider.style.background = `linear-gradient(90deg, var(--ink) ${pct.toFixed(1)}%, rgba(20, 21, 23, 0.16) ${pct.toFixed(1)}%)`;
+    daysLabel.textContent = d === 1 ? "1 jour" : `${d} jours`;
+
+    modelTabsWrap.querySelectorAll(".pill-btn").forEach((b) => {
+      const active = b.dataset.vehicleId === v.id;
       b.classList.toggle("is-active", active);
       b.setAttribute("aria-selected", String(active));
     });
 
-    const swapVisual = () => {
+    presetsWrap.querySelectorAll(".pill-btn").forEach((b) => {
+      b.classList.toggle("is-active", Number(b.dataset.days) === d);
+    });
+
+    selfBtn.classList.toggle("is-active", !state.chauffeur);
+    selfBtn.setAttribute("aria-pressed", String(!state.chauffeur));
+    chauffeurBtn.classList.toggle("is-active", state.chauffeur);
+    chauffeurBtn.setAttribute("aria-pressed", String(state.chauffeur));
+
+    // Profile image update
+    const applyProfile = () => {
       carImg.src = v.images.profile;
-      carImg.alt = `Profil ${v.fullName}`;
+      carImg.alt = `Profil ${v.name}`;
       lengthLabel.textContent = v.specs.length;
       heightLabel.textContent = v.specs.height;
       carImg.classList.remove("is-swapping");
     };
 
-    if (animate && !prefersReducedMotion) {
+    if (animateBlueprint && lastBlueprintVehicle && lastBlueprintVehicle !== v.id && !prefersReducedMotion) {
       carImg.classList.add("is-swapping");
-      setTimeout(swapVisual, 160);
+      setTimeout(applyProfile, 160);
     } else {
-      swapVisual();
+      applyProfile();
     }
+    lastBlueprintVehicle = v.id;
 
-    pitchEl.textContent = sc.pitch;
-    ctaBtn.textContent = `Je choisis ${v.article} ${v.name} · ${formatEuro(v.dailyRate)} par jour →`;
-    ctaBtn.onclick = () => {
-      state.vehicleId = v.id;
-      if (window.__selectHeroVehicleSilent) window.__selectHeroVehicleSilent(v.id);
-      syncBookingFormFromState();
-      scrollToTarget("#reserver");
-    };
+    pitchEl.textContent = v.configuratorPitch;
+
+    const { total, perDay } = calculateVehiclePrice(v, d);
+    const chauffeurCost = state.chauffeur ? d * SITE_CONFIG.brand.chauffeurDailyRate : 0;
+    const grandTotal = total + chauffeurCost;
+    const unitEffective = perDay + (state.chauffeur ? SITE_CONFIG.brand.chauffeurDailyRate : 0);
+    const includedKm = (d * SITE_CONFIG.brand.includedKmPerDay).toLocaleString("fr-FR");
+
+    quoteName.textContent = v.name;
+    quoteSub.textContent = `${formatEuro(unitEffective)} / jour · ${includedKm} km inclus`;
+    quoteTotal.textContent = formatEuro(grandTotal);
+    cautionNote.textContent = `Pré-autorisation de caution : ${v.caution} · Âge minimum : ${v.minAge}`;
 
     specsList.innerHTML = `
-      <div><dt>Puissance</dt><dd>${v.specs.power}</dd></div>
+      <div><dt>Motorisation</dt><dd>${v.specs.power}</dd></div>
+      <div><dt>Transmission</dt><dd>${v.specs.transmission}</dd></div>
+      <div><dt>Volume &amp; places</dt><dd>${v.specs.trunk}</dd></div>
       <div><dt>Consommation mixte</dt><dd>${v.specs.consumption}</dd></div>
-      <div><dt>Un plein</dt><dd>${v.specs.range}</dd></div>
-      <div><dt>Boîte</dt><dd>${v.specs.gearbox}</dd></div>
-      <div><dt>Coffre</dt><dd>${v.specs.trunk}</dd></div>
+      <div><dt>Autonomie</dt><dd>${v.specs.range}</dd></div>
     `;
+
+    // 3-model comparative strip for current duration
+    compareWrap.innerHTML = orderedVehicles
+      .map((item) => {
+        const calc = calculateVehiclePrice(item, d);
+        const itemTotal = calc.total + chauffeurCost;
+        const active = item.id === v.id;
+        return `
+          <button type="button" class="compare-card${active ? " is-active" : ""}" data-compare-id="${item.id}">
+            <div class="compare-card__row">
+              <span class="compare-card__name">${item.shortName}</span>
+              <span class="compare-card__price">${formatEuro(itemTotal)}</span>
+            </div>
+            <span class="compare-card__sub">${item.category} · ${formatEuro(calc.perDay + (state.chauffeur ? SITE_CONFIG.brand.chauffeurDailyRate : 0))} / j</span>
+          </button>
+        `;
+      })
+      .join("");
+
+    compareWrap.querySelectorAll("[data-compare-id]").forEach((card) => {
+      card.addEventListener("click", () =>
+        setSelectedVehicle(card.dataset.compareId, { animateBlueprint: true })
+      );
+    });
   }
 
-  selectScenario(state.scenarioId, false);
-}
-
-// ============================================================================
-// 6. GALERIE DÉTAILS (« APPROCHEZ-VOUS. »)
-// ============================================================================
-function initMacroGallery() {
-  const grid = document.getElementById("macro-grid");
-  grid.innerHTML = SITE_CONFIG.macros
-    .map(
-      (item) => `
-      <figure class="macro-card">
-        <div class="macro-card__media">
-          <img src="${item.image}" alt="${item.vehicle}" width="1120" height="700" loading="lazy" decoding="async" />
-        </div>
-        <figcaption class="macro-card__caption">
-          <strong>${item.vehicle}</strong> · ${item.caption}
-        </figcaption>
-      </figure>
-    `
-    )
-    .join("");
-}
-
-// ============================================================================
-// 7. VUE CONDUCTEUR & CONSO DYNAMIQUE SELON LA VOITURE CHOISIE
-// ============================================================================
-function initCockpitDestinations() {
-  const pillsWrap = document.getElementById("destination-pills");
-  const gpsDestName = document.getElementById("gps-dest-name");
-  const gpsDistance = document.getElementById("gps-distance");
-  const gpsDuration = document.getElementById("gps-duration");
-  const summaryEl = document.getElementById("dest-summary");
-  const fuelEl = document.getElementById("dest-fuel-value");
-
-  SITE_CONFIG.destinations.forEach((d) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "dest-pill";
-    btn.dataset.destId = d.id;
-    btn.setAttribute("role", "tab");
-    btn.setAttribute("aria-selected", "false");
-    btn.textContent = d.name;
-    btn.addEventListener("click", () => selectDestination(d.id));
-    pillsWrap.appendChild(btn);
+  selfBtn.addEventListener("click", () => {
+    state.chauffeur = false;
+    renderConfigurator(false);
+    syncBookingFormFromState(false);
   });
 
-  function renderFuelForCurrentVehicle() {
-    const d = SITE_CONFIG.destinations.find((item) => item.id === state.destinationId) || SITE_CONFIG.destinations[0];
-    const v = getVehicle(state.vehicleId);
-    const totalKm = d.isOneWay ? d.distanceKm : d.distanceKm * 2;
-    const liters = (totalKm * v.consumptionL100) / 100;
-    const formattedLiters = liters.toLocaleString("fr-FR", {
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1,
-    });
-    const tripSuffix = d.isOneWay ? "l'aller" : "aller-retour";
-    fuelEl.textContent = `${formattedLiters} L ${tripSuffix} en ${v.name}`;
-  }
-
-  function selectDestination(destId) {
-    const d = SITE_CONFIG.destinations.find((item) => item.id === destId) || SITE_CONFIG.destinations[0];
-    state.destinationId = d.id;
-
-    pillsWrap.querySelectorAll(".dest-pill").forEach((b) => {
-      const active = b.dataset.destId === d.id;
-      b.classList.toggle("is-active", active);
-      b.setAttribute("aria-selected", String(active));
-    });
-
-    gpsDestName.textContent = d.name;
-    gpsDistance.textContent = d.distance;
-    gpsDuration.textContent = d.duration;
-    summaryEl.textContent = d.summary;
-    renderFuelForCurrentVehicle();
-  }
-
-  selectDestination(state.destinationId);
-  window.__updateCockpitFuel = renderFuelForCurrentVehicle;
-}
-
-// ============================================================================
-// 8. ÉTAT DES LIEUX
-// ============================================================================
-function initInspectionDiagram() {
-  const stage = document.getElementById("topdown-stage");
-  const titleEl = document.getElementById("inspection-point-title");
-  const descEl = document.getElementById("inspection-point-desc");
-
-  SITE_CONFIG.inspectionPoints.forEach((pt) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "inspection-pin";
-    btn.dataset.pointId = pt.id;
-    btn.dataset.side = pt.x > 60 ? "right" : "left";
-    btn.style.left = `${pt.x}%`;
-    btn.style.top = `${pt.y}%`;
-    btn.setAttribute("aria-label", pt.label);
-    btn.innerHTML = `<span class="inspection-pin__label">${pt.label}</span>`;
-    btn.addEventListener("click", () => selectPoint(pt.id));
-    btn.addEventListener("mouseenter", () => selectPoint(pt.id));
-    stage.appendChild(btn);
+  chauffeurBtn.addEventListener("click", () => {
+    state.chauffeur = true;
+    renderConfigurator(false);
+    syncBookingFormFromState(false);
   });
-
-  function selectPoint(id) {
-    const pt =
-      SITE_CONFIG.inspectionPoints.find((p) => p.id === id) ||
-      SITE_CONFIG.inspectionPoints[0];
-    state.activeInspectionId = pt.id;
-    stage.querySelectorAll(".inspection-pin").forEach((el) => {
-      el.classList.toggle("is-active", el.dataset.pointId === pt.id);
-    });
-    titleEl.textContent = pt.label;
-    descEl.textContent = pt.detail;
-  }
-
-  selectPoint(state.activeInspectionId);
-}
-
-// ============================================================================
-// 9. CALCULATEUR DE TARIFS
-// ============================================================================
-function initPricingCalculator() {
-  const slider = document.getElementById("days-slider");
-  const bubble = document.getElementById("slider-bubble");
-  const minusBtn = document.getElementById("days-minus");
-  const plusBtn = document.getElementById("days-plus");
-  const rowsWrap = document.getElementById("pricing-rows");
-  const chauffeurBtn = document.getElementById("chauffeur-toggle-card");
-  const chauffeurTitle = document.getElementById("chauffeur-card-title");
-  const chauffeurSub = document.getElementById("chauffeur-card-sub");
-
-  const orderedVehicles = SITE_CONFIG.garageOrder.map(getVehicle);
-
-  rowsWrap.innerHTML = orderedVehicles
-    .map(
-      (v) => `
-      <div class="pricing-row" data-row-vehicle="${v.id}">
-        <img src="${v.images.profile}" alt="${v.fullName}" class="pricing-row__thumb" width="1344" height="756" loading="lazy" decoding="async" />
-        <div class="pricing-row__name">
-          <strong>${v.name}</strong>
-          <span>${v.category}</span>
-        </div>
-        <div class="pricing-row__unit" data-unit></div>
-        <div class="pricing-row__total" data-total></div>
-        <button type="button" class="pricing-row__btn" data-book-vehicle="${v.id}">Réserver</button>
-      </div>
-    `
-    )
-    .join("");
-
-  rowsWrap.querySelectorAll("[data-book-vehicle]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.vehicleId = btn.dataset.bookVehicle;
-      if (window.__selectHeroVehicleSilent) window.__selectHeroVehicleSilent(state.vehicleId);
-      syncBookingFormFromState(true);
-      scrollToTarget("#reserver");
-    });
-  });
-
-  function updateCalculatorUI() {
-    const d = state.days;
-    const clampedSlider = Math.min(30, Math.max(1, d));
-    slider.value = String(clampedSlider);
-    bubble.textContent = d === 1 ? "1 jour" : `${d} jours`;
-
-    const pct = (clampedSlider - 1) / 29;
-    const thumbOffset = 9 - pct * 18;
-    bubble.style.left = `calc(${(pct * 100).toFixed(2)}% + ${thumbOffset.toFixed(1)}px)`;
-    slider.style.background = `linear-gradient(90deg, var(--navy) ${(pct * 100).toFixed(1)}%, rgba(17, 24, 39, 0.16) ${(pct * 100).toFixed(1)}%)`;
-
-    const chauffeurExtra = state.chauffeur ? d * SITE_CONFIG.brand.chauffeurDailyRate : 0;
-
-    orderedVehicles.forEach((v) => {
-      const row = rowsWrap.querySelector(`[data-row-vehicle="${v.id}"]`);
-      const { total, perDay } = calculateVehiclePrice(v, d);
-      const grandTotal = total + chauffeurExtra;
-
-      const unitEl = row.querySelector("[data-unit]");
-      const totalEl = row.querySelector("[data-total]");
-
-      if (d === 1) {
-        unitEl.textContent = state.chauffeur ? "la journée, avec chauffeur" : "la journée";
-      } else {
-        unitEl.textContent = state.chauffeur
-          ? `soit ${formatEuro(perDay + SITE_CONFIG.brand.chauffeurDailyRate)} par jour`
-          : `soit ${formatEuro(perDay)} par jour`;
-      }
-
-      totalEl.textContent = formatEuro(grandTotal);
-    });
-
-    chauffeurBtn.classList.toggle("is-on", state.chauffeur);
-    chauffeurBtn.setAttribute("aria-pressed", String(state.chauffeur));
-    chauffeurTitle.textContent = state.chauffeur ? "Avec chauffeur" : "Vous prenez le volant";
-    chauffeurSub.textContent = state.chauffeur
-      ? `+ ${formatEuro(SITE_CONFIG.brand.chauffeurDailyRate)} par jour inclus`
-      : "Touchez pour demander un chauffeur";
-  }
 
   slider.addEventListener("input", () => {
     state.days = Number(slider.value);
-    updateCalculatorUI();
+    renderConfigurator(false);
     syncBookingFormFromState(true);
   });
 
   minusBtn.addEventListener("click", () => {
     if (state.days > 1) {
       state.days -= 1;
-      updateCalculatorUI();
+      renderConfigurator(false);
       syncBookingFormFromState(true);
     }
   });
@@ -940,25 +798,61 @@ function initPricingCalculator() {
   plusBtn.addEventListener("click", () => {
     if (state.days < 30) {
       state.days += 1;
-      updateCalculatorUI();
+      renderConfigurator(false);
       syncBookingFormFromState(true);
     }
   });
 
-  chauffeurBtn.addEventListener("click", () => {
-    state.chauffeur = !state.chauffeur;
-    updateCalculatorUI();
-    syncBookingFormFromState(false);
+  bookBtn.addEventListener("click", () => {
+    syncBookingFormFromState(true);
+    scrollToTarget("#demande");
   });
 
-  updateCalculatorUI();
-  window.__refreshCalculator = updateCalculatorUI;
+  window.__syncConfigurator = renderConfigurator;
+  renderConfigurator(false);
 }
 
 // ============================================================================
-// 10. CARTE DE REMISE
+// 6. CHAPITRE 5 — GALERIE NOCTURNE ASYMÉTRIQUE
 // ============================================================================
-function initRivieraMap() {
+function initDarkMosaic() {
+  const wrap = document.getElementById("editorial-mosaic");
+  const featured = SITE_CONFIG.galleryDetails.find((g) => g.featured) || SITE_CONFIG.galleryDetails[0];
+  const others = SITE_CONFIG.galleryDetails.filter((g) => g !== featured);
+
+  wrap.innerHTML = `
+    <figure class="mosaic-main">
+      <div class="mosaic-media">
+        <img src="${featured.image}" alt="${featured.title}" width="1120" height="700" loading="lazy" decoding="async" />
+      </div>
+      <figcaption class="mosaic-caption">
+        <strong>${featured.title}</strong>
+        <span>${featured.caption}</span>
+      </figcaption>
+    </figure>
+    <div class="mosaic-side">
+      ${others
+        .map(
+          (item) => `
+          <figure class="mosaic-card">
+            <div class="mosaic-media">
+              <img src="${item.image}" alt="${item.title}" width="1120" height="700" loading="lazy" decoding="async" />
+            </div>
+            <figcaption class="mosaic-caption">
+              <strong>${item.title}</strong> — ${item.caption}
+            </figcaption>
+          </figure>
+        `
+        )
+        .join("")}
+    </div>
+  `;
+}
+
+// ============================================================================
+// 7. CHAPITRE 6 — CONCIERGERIE : CARTE & PROTOCOLE DE REMISE
+// ============================================================================
+function initConcierge() {
   const pinsWrap = document.getElementById("riviera-map-pins");
   const pillsWrap = document.getElementById("pickup-pills");
   const routeLine = document.getElementById("riviera-route-line");
@@ -985,10 +879,9 @@ function initRivieraMap() {
 
     const pill = document.createElement("button");
     pill.type = "button";
-    pill.className = "pickup-pill";
+    pill.className = "pill-btn";
     pill.dataset.pickupId = pt.id;
     pill.setAttribute("role", "tab");
-    pill.setAttribute("aria-selected", "false");
     pill.textContent = pt.label;
     pill.addEventListener("click", () => selectPickup(pt.id));
     pillsWrap.appendChild(pill);
@@ -1001,7 +894,7 @@ function initRivieraMap() {
     pinsWrap.querySelectorAll(".map-pin").forEach((el) => {
       el.classList.toggle("is-active", el.dataset.pickupId === pt.id);
     });
-    pillsWrap.querySelectorAll(".pickup-pill").forEach((el) => {
+    pillsWrap.querySelectorAll(".pill-btn").forEach((el) => {
       const active = el.dataset.pickupId === pt.id;
       el.classList.toggle("is-active", active);
       el.setAttribute("aria-selected", String(active));
@@ -1010,7 +903,6 @@ function initRivieraMap() {
     addressEl.textContent = pt.address;
     feeBadge.textContent = pt.feeText;
     descEl.textContent = pt.description;
-    ctaBtn.textContent = pt.cta;
 
     const x1 = (garagePt.mapPos.x / 100) * 800;
     const y1 = (garagePt.mapPos.y / 100) * 500;
@@ -1023,7 +915,7 @@ function initRivieraMap() {
       routeLine.setAttribute("opacity", "0");
     } else {
       routeLine.setAttribute("d", `M${x1},${y1} Q${cx},${cy} ${x2},${y2}`);
-      routeLine.setAttribute("opacity", "0.75");
+      routeLine.setAttribute("opacity", "0.85");
     }
 
     syncBookingFormFromState(false);
@@ -1031,15 +923,101 @@ function initRivieraMap() {
 
   ctaBtn.addEventListener("click", () => {
     syncBookingFormFromState(false);
-    scrollToTarget("#reserver");
+    scrollToTarget("#demande");
   });
 
   selectPickup(state.pickupId);
   window.__selectPickupFromForm = selectPickup;
+
+  // Protocole zénithal
+  const stage = document.getElementById("topdown-stage");
+  const titleEl = document.getElementById("inspection-point-title");
+  const descNoteEl = document.getElementById("inspection-point-desc");
+
+  SITE_CONFIG.inspectionZones.forEach((pt) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "inspection-pin";
+    btn.dataset.pointId = pt.id;
+    btn.dataset.side = pt.x > 60 ? "right" : "left";
+    btn.style.left = `${pt.x}%`;
+    btn.style.top = `${pt.y}%`;
+    btn.setAttribute("aria-label", pt.label);
+    btn.innerHTML = `<span class="inspection-pin__label">${pt.label}</span>`;
+    btn.addEventListener("click", () => selectZone(pt.id));
+    btn.addEventListener("mouseenter", () => selectZone(pt.id));
+    stage.appendChild(btn);
+  });
+
+  function selectZone(id) {
+    const pt = SITE_CONFIG.inspectionZones.find((p) => p.id === id) || SITE_CONFIG.inspectionZones[0];
+    state.activeInspectionId = pt.id;
+    stage.querySelectorAll(".inspection-pin").forEach((el) => {
+      el.classList.toggle("is-active", el.dataset.pointId === pt.id);
+    });
+    titleEl.textContent = pt.label;
+    descNoteEl.textContent = pt.detail;
+  }
+
+  selectZone(state.activeInspectionId);
 }
 
 // ============================================================================
-// 11. FAQ
+// 8. CHAPITRE 7 — CARNET DE ROUTES (CARBURANT DYNAMIQUE)
+// ============================================================================
+function initItineraries() {
+  const pillsWrap = document.getElementById("destination-pills");
+  const gpsDestName = document.getElementById("gps-dest-name");
+  const gpsDistance = document.getElementById("gps-distance");
+  const gpsDuration = document.getElementById("gps-duration");
+  const summaryEl = document.getElementById("dest-summary");
+  const fuelEl = document.getElementById("dest-fuel-value");
+
+  SITE_CONFIG.itineraries.forEach((item) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pill-btn";
+    btn.dataset.destId = item.id;
+    btn.setAttribute("role", "tab");
+    btn.textContent = item.name;
+    btn.addEventListener("click", () => selectItinerary(item.id));
+    pillsWrap.appendChild(btn);
+  });
+
+  function updateFuel() {
+    const d = SITE_CONFIG.itineraries.find((i) => i.id === state.itineraryId) || SITE_CONFIG.itineraries[0];
+    const v = getVehicle(state.vehicleId);
+    const km = d.isOneWay ? d.distanceKm : d.distanceKm * 2;
+    const liters = ((km * v.consumptionL100) / 100).toLocaleString("fr-FR", {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
+    fuelEl.textContent = `~${liters} L ${d.isOneWay ? "l'aller" : "A/R"} en ${v.shortName}`;
+  }
+
+  function selectItinerary(id) {
+    const d = SITE_CONFIG.itineraries.find((i) => i.id === id) || SITE_CONFIG.itineraries[0];
+    state.itineraryId = d.id;
+
+    pillsWrap.querySelectorAll(".pill-btn").forEach((b) => {
+      const active = b.dataset.destId === d.id;
+      b.classList.toggle("is-active", active);
+      b.setAttribute("aria-selected", String(active));
+    });
+
+    gpsDestName.textContent = d.name;
+    gpsDistance.textContent = d.distance;
+    gpsDuration.textContent = d.duration;
+    summaryEl.textContent = d.note;
+    updateFuel();
+  }
+
+  window.__updateItineraryFuel = updateFuel;
+  selectItinerary(state.itineraryId);
+}
+
+// ============================================================================
+// 9. CHAPITRE 8 — FAQ & FORMULAIRE CONCIERGERIE STRUCTURÉ
 // ============================================================================
 function initFaq() {
   const list = document.getElementById("faq-list");
@@ -1073,46 +1051,40 @@ function initFaq() {
         item.classList.add("is-open");
         trigger.setAttribute("aria-expanded", "true");
       }
-      if (window.ScrollTrigger) {
-        setTimeout(() => window.ScrollTrigger.refresh(), 380);
-      }
+      if (window.ScrollTrigger) setTimeout(() => window.ScrollTrigger.refresh(), 380);
     });
   });
 }
 
-// ============================================================================
-// 12. FORMULAIRE EN PHRASE NATURELLE (DATES ÉDITORIALES EN FRANÇAIS)
-// ============================================================================
 let formEls = null;
 
-function buildReservationMessage() {
+function buildConciergeMessage() {
   const v = getVehicle(state.vehicleId);
   const p = getPickup(state.pickupId);
   const scope =
     SITE_CONFIG.routeScopes.find((r) => r.id === state.scopeId)?.label ||
-    "rouler sur la Côte d'Azur";
+    "Côte d'Azur";
   const { total } = calculateVehiclePrice(v, state.days);
   const chauffeurCost = state.chauffeur ? state.days * SITE_CONFIG.brand.chauffeurDailyRate : 0;
   const grandTotal = total + chauffeurCost + p.fee;
   const guestName = formEls.name.value.trim();
-
-  const fromLabel = formatDateFrench(formEls.startDate.value);
-  const toLabel = formatDateFrench(formEls.endDate.value);
+  const flightOrHotel = formEls.flight.value.trim();
+  const from = formatDateFrench(formEls.startDate.value);
+  const to = formatDateFrench(formEls.endDate.value);
 
   return [
-    `Bonjour,`,
-    `Je souhaite réserver ${v.article} ${v.fullName} du ${fromLabel} au ${toLabel} (${state.days} ${state.days > 1 ? "jours" : "jour"}), à récupérer ${p.formText}, ${state.chauffeur ? "avec chauffeur" : "sans chauffeur"}, pour ${scope}.`,
-    `Estimation affichée : ${formatEuro(grandTotal)}.`,
-    guestName ? guestName : "",
+    `Bonjour l'équipe JPrestige,`,
+    `Demande de disponibilité — ${v.name} (${v.colorName})`,
+    `Dates : du ${from} au ${to} (${state.days} ${state.days > 1 ? "jours" : "jour"})`,
+    `Formule : ${state.chauffeur ? "Avec chauffeur privé" : "Conduite libre"}`,
+    `Remise souhaitée : ${p.label} (${p.feeText})`,
+    `Zone : ${scope}`,
+    flightOrHotel ? `Vol / Hôtel : ${flightOrHotel}` : "",
+    `Estimation affichée : ${formatEuro(grandTotal)}`,
+    guestName ? `Nom : ${guestName}` : "",
   ]
     .filter(Boolean)
     .join("\n");
-}
-
-function updateDateDisplays() {
-  if (!formEls) return;
-  formEls.startDisplay.textContent = formatDateFrench(formEls.startDate.value);
-  formEls.endDisplay.textContent = formatDateFrench(formEls.endDate.value);
 }
 
 function updateSummaryCard() {
@@ -1122,30 +1094,27 @@ function updateSummaryCard() {
   const { total } = calculateVehiclePrice(v, state.days);
   const chauffeurCost = state.chauffeur ? state.days * SITE_CONFIG.brand.chauffeurDailyRate : 0;
   const grandTotal = total + chauffeurCost + p.fee;
+  const from = formatDateFrench(formEls.startDate.value);
+  const to = formatDateFrench(formEls.endDate.value);
 
-  updateDateDisplays();
+  formEls.startDisplay.textContent = from;
+  formEls.endDisplay.textContent = to;
 
   document.getElementById("summary-thumb").src = v.images.profile;
-  document.getElementById("summary-model").textContent = v.fullName;
+  document.getElementById("summary-model").textContent = v.name;
   document.getElementById("summary-color").textContent = v.colorName;
-  document.getElementById("summary-duration").textContent =
-    state.days === 1 ? "1 jour" : `${state.days} jours`;
-  document.getElementById("summary-km").textContent = `${(
-    state.days * SITE_CONFIG.brand.includedKmPerDay
-  ).toLocaleString("fr-FR")} km inclus`;
-  document.getElementById("summary-pickup").textContent =
-    p.fee > 0 ? `${p.label} (${p.feeText})` : p.label;
-  document.getElementById("summary-chauffeur").textContent = state.chauffeur
-    ? "Avec chauffeur"
-    : "Sans chauffeur";
+  document.getElementById("summary-dates").textContent = `${from} → ${to}`;
+  document.getElementById("summary-duration").textContent = `${state.days} ${state.days > 1 ? "jours" : "jour"} · ${(state.days * SITE_CONFIG.brand.includedKmPerDay).toLocaleString("fr-FR")} km`;
+  document.getElementById("summary-pickup").textContent = p.fee > 0 ? `${p.label} (${p.feeText})` : p.label;
+  document.getElementById("summary-chauffeur").textContent = state.chauffeur ? "Avec chauffeur privé" : "Conduite libre";
   document.getElementById("summary-caution").textContent = v.caution;
   document.getElementById("summary-total").textContent = formatEuro(grandTotal);
 
-  const msg = buildReservationMessage();
-  const waBtn = document.getElementById("btn-send-whatsapp");
-  const mailBtn = document.getElementById("btn-send-email");
-  waBtn.href = `https://wa.me/${SITE_CONFIG.brand.whatsappNumber}?text=${encodeURIComponent(msg)}`;
-  mailBtn.href = `mailto:${SITE_CONFIG.brand.email}?subject=${encodeURIComponent(`Réservation ${v.fullName}`)}&body=${encodeURIComponent(msg)}`;
+  const msg = buildConciergeMessage();
+  document.getElementById("btn-send-whatsapp").href =
+    `https://wa.me/${SITE_CONFIG.brand.whatsappNumber}?text=${encodeURIComponent(msg)}`;
+  document.getElementById("btn-send-email").href =
+    `mailto:${SITE_CONFIG.brand.email}?subject=${encodeURIComponent(`Disponibilité — ${v.name}`)}&body=${encodeURIComponent(msg)}`;
 }
 
 function syncBookingFormFromState(syncDatesFromDays = false) {
@@ -1176,6 +1145,7 @@ function initBookingForm() {
     chauffeur: document.getElementById("form-chauffeur"),
     scope: document.getElementById("form-scope"),
     name: document.getElementById("form-name"),
+    flight: document.getElementById("form-flight"),
   };
 
   formEls.vehicle.innerHTML = SITE_CONFIG.vehicles
@@ -1183,7 +1153,7 @@ function initBookingForm() {
     .join("");
 
   formEls.pickup.innerHTML = SITE_CONFIG.pickupPoints
-    .map((p) => `<option value="${p.id}">${p.formText}</option>`)
+    .map((p) => `<option value="${p.id}">${p.label} (${p.feeText})</option>`)
     .join("");
 
   formEls.scope.innerHTML = SITE_CONFIG.routeScopes
@@ -1197,7 +1167,6 @@ function initBookingForm() {
   formEls.endDate.min = toISODate(new Date(tomorrow.getTime() + 86400000));
   formEls.endDate.value = toISODate(endDefault);
 
-  // Open native date picker cleanly on click anywhere on the formatted French label
   [
     [document.getElementById("start-date-field"), formEls.startDate],
     [document.getElementById("end-date-field"), formEls.endDate],
@@ -1210,10 +1179,7 @@ function initBookingForm() {
   });
 
   formEls.vehicle.addEventListener("change", () => {
-    state.vehicleId = formEls.vehicle.value;
-    if (window.__selectHeroVehicleSilent) window.__selectHeroVehicleSilent(state.vehicleId);
-    if (window.__updateCockpitFuel) window.__updateCockpitFuel();
-    updateSummaryCard();
+    setSelectedVehicle(formEls.vehicle.value);
   });
 
   formEls.pickup.addEventListener("change", () => {
@@ -1224,12 +1190,17 @@ function initBookingForm() {
 
   formEls.chauffeur.addEventListener("change", () => {
     state.chauffeur = formEls.chauffeur.value === "yes";
-    if (window.__refreshCalculator) window.__refreshCalculator();
+    if (window.__syncConfigurator) window.__syncConfigurator(false);
     updateSummaryCard();
   });
 
-  formEls.scope.addEventListener("change", updateSummaryCard);
+  formEls.scope.addEventListener("change", () => {
+    state.scopeId = formEls.scope.value;
+    updateSummaryCard();
+  });
+
   formEls.name.addEventListener("input", updateSummaryCard);
+  formEls.flight.addEventListener("input", updateSummaryCard);
 
   const handleDateChange = () => {
     if (!formEls.startDate.value || !formEls.endDate.value) return;
@@ -1242,7 +1213,7 @@ function initBookingForm() {
       formEls.endDate.value = toISODate(new Date(s.getTime() + 86400000));
     }
     state.days = diff;
-    if (window.__refreshCalculator) window.__refreshCalculator();
+    if (window.__syncConfigurator) window.__syncConfigurator(false);
     updateSummaryCard();
   };
 
@@ -1253,7 +1224,7 @@ function initBookingForm() {
 }
 
 // ============================================================================
-// 13. PARALLAXE SOBRE
+// 10. PARALLAXE SOBRE
 // ============================================================================
 function initParallax() {
   if (!window.gsap || !window.ScrollTrigger || prefersReducedMotion) return;
@@ -1286,15 +1257,13 @@ document.addEventListener("DOMContentLoaded", () => {
   initSmoothScroll();
   initBookingForm();
   initHero();
-  initManifesto();
-  initGarageScrollytelling();
-  initUsageScenarios();
-  initMacroGallery();
-  initCockpitDestinations();
-  initInspectionDiagram();
-  initPricingCalculator();
-  initRivieraMap();
+  initCommitments();
+  initGarage();
+  initConfigurator();
+  initDarkMosaic();
+  initConcierge();
+  initItineraries();
   initFaq();
   initParallax();
-  initAdaptiveNavbar();
+  initTopbar();
 });

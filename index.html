@@ -3,25 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JPrestige, location de voitures à Cannes</title>
-  <meta name="description" content="Vous louez celle que vous voyez. Trois voitures à Cannes : Mercedes Classe E, CLE Cabriolet et Porsche Cayenne. Prix écrits, état des lieux partagé." />
-  <meta name="theme-color" content="#1B3349" />
+  <title>JPrestige Cannes — Location automobile &amp; conciergerie Côte d'Azur</title>
+  <meta name="description" content="Location de véhicules haut de gamme à Cannes : Porsche Cayenne, Mercedes-Benz Classe E et CLE Cabriolet. Livraison 24h/24 sur la Croisette, à l'aéroport de Nice et à Monaco." />
+  <meta name="theme-color" content="#141517" />
 
-  <!-- OpenGraph / Partage social -->
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="fr_FR" />
   <meta property="og:site_name" content="JPrestige Cannes" />
-  <meta property="og:title" content="JPrestige — Vous louez celle que vous voyez." />
-  <meta property="og:description" content="Trois voitures à Cannes, pas de « modèle similaire ». Mercedes Classe E, CLE Cabriolet et Porsche Cayenne au tarif affiché." />
+  <meta property="og:title" content="JPrestige Cannes — La Côte d'Azur mérite la bonne clé." />
+  <meta property="og:description" content="Porsche Cayenne, Mercedes Classe E et CLE Cabriolet préparées à Cannes. Remise 24h/24 sans comptoir, de l'aéroport de Nice jusqu'à Monaco." />
   <meta property="og:image" content="https://jprestige-cannes.netlify.app/assets/images/corniche-beauty.webp" />
   <meta name="twitter:card" content="summary_large_image" />
 
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231D477A'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23FFFFFF' font-family='sans-serif' font-size='26' font-weight='400'%3EJP%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141517'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23F5F2EC' font-family='Georgia,serif' font-size='26'%3EJP%3C/text%3E%3C/svg%3E" />
   <link rel="preload" as="image" href="assets/images/hero-cayenne-front.webp" fetchpriority="high" />
 
+  <!-- Duo typographique Villa Riviera : Cormorant Garamond + DM Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Plus+Jakarta+Sans:wght@200;300;400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="styles.css" />
 
@@ -48,138 +48,157 @@
 <body>
   <a href="#main-content" class="skip-link">Aller au contenu</a>
 
-  <!-- Navigation flottante -->
-  <header class="site-nav is-dark" id="site-nav" role="banner">
-    <div class="site-nav__inner">
-      <a href="#accueil" class="site-nav__brand">JPrestige</a>
-      <nav class="site-nav__links" aria-label="Navigation principale">
-        <a href="#accueil" class="nav-link is-active hide-xs" data-section="accueil">Accueil</a>
-        <a href="#flotte" class="nav-link" data-section="flotte">Flotte</a>
-        <a href="#trajet" class="nav-link hide-xs" data-section="trajet">Trajet</a>
-        <a href="#tarifs" class="nav-link" data-section="tarifs">Tarifs</a>
+  <!-- En-tête architectural pleine largeur -->
+  <header class="topbar is-over-dark" id="topbar" role="banner">
+    <div class="topbar__inner">
+      <a href="#accueil" class="topbar__brand">
+        <span class="topbar__wordmark">JPrestige</span>
+        <span class="topbar__city">Cannes</span>
+      </a>
+
+      <nav class="topbar__nav" aria-label="Navigation principale">
+        <a href="#collection" class="topbar__link" data-section="collection">Collection</a>
+        <a href="#simulateur" class="topbar__link" data-section="simulateur">Simulateur</a>
+        <a href="#conciergerie" class="topbar__link hide-xs" data-section="conciergerie">Conciergerie</a>
+        <a href="#itineraires" class="topbar__link hide-xs" data-section="itineraires">Itinéraires</a>
       </nav>
-      <a href="#reserver" class="site-nav__cta">Réserver</a>
+
+      <div class="topbar__actions">
+        <a href="tel:+33686157233" class="topbar__phone hide-md">+33 6 86 15 72 33</a>
+        <a href="#demande" class="topbar__cta">Disponibilité</a>
+      </div>
     </div>
   </header>
 
   <main id="main-content">
     <!-- =========================================================
-         1. HERO STUDIO
+         CHAPITRE 1 — HERO SHOWROOM CANNES
          ========================================================= -->
-    <section class="hero-wrapper" id="accueil" data-nav-theme="dark">
-      <div class="hero-studio" id="hero-studio">
-        <div class="hero-studio__blackout" id="hero-blackout" aria-hidden="true">
-          <img id="hero-led-img" src="assets/images/hero-cayenne-led.webp" alt="" width="1344" height="756" decoding="async" />
+    <section class="hero" id="accueil" data-topbar-theme="dark">
+      <div class="hero__blackout" id="hero-blackout" aria-hidden="true">
+        <img id="hero-led-img" src="assets/images/hero-cayenne-led.webp" alt="" width="1344" height="756" decoding="async" />
+      </div>
+
+      <!-- Scène studio plein cadre + moteur 360° prêt (.glb ou séquence Blender) -->
+      <div class="hero__stage" id="hero-stage" role="region" aria-label="Présentation du véhicule" tabindex="0">
+        <div id="hero-webgl-stage" class="hero-360-layer" hidden aria-label="Modèle 3D interactif à 360°"></div>
+        <canvas id="hero-turntable-canvas" class="hero-360-layer" hidden aria-label="Vue interactive à 360°"></canvas>
+
+        <div class="hero__rig" id="hero-3d-rig">
+          <img
+            id="hero-car-front"
+            class="hero__car is-visible"
+            src="assets/images/hero-cayenne-front.webp"
+            alt="Porsche Cayenne Bleu Nuit Métallisé — JPrestige Cannes"
+            width="1344"
+            height="756"
+            fetchpriority="high"
+            decoding="async"
+            draggable="false"
+          />
+          <img
+            id="hero-car-side"
+            class="hero__car"
+            src="assets/images/hero-cayenne-side.webp"
+            alt="Porsche Cayenne — profil"
+            width="1344"
+            height="756"
+            decoding="async"
+            draggable="false"
+          />
+          <img
+            id="hero-car-detail"
+            class="hero__car"
+            src="assets/images/macro-rear-lightbar.webp"
+            alt="Porsche Cayenne — détail arrière"
+            width="1120"
+            height="700"
+            decoding="async"
+            draggable="false"
+          />
         </div>
+        <div class="hero__scrim" aria-hidden="true"></div>
+      </div>
 
-        <div class="hero-header">
-          <h1 class="hero-title">Vous louez celle que vous voyez.</h1>
-          <p class="hero-subtitle">
-            Trois voitures à Cannes, pas de « modèle similaire ». Choisissez la vôtre ici,<br class="hide-sm" />
-            retrouvez la même au garage, au prix affiché.
-          </p>
-        </div>
-
-        <div class="hero-stage" id="hero-stage" role="region" aria-label="Aperçu du véhicule" tabindex="0">
-          <!-- Couches 360° temps réel (WebGL Three.js .glb) ou séquence Blender (<canvas>) -->
-          <div id="hero-webgl-stage" class="hero-360-layer" hidden aria-label="Modèle 3D interactif à 360°"></div>
-          <canvas id="hero-turntable-canvas" class="hero-360-layer" hidden aria-label="Vue interactive à 360°"></canvas>
-
-          <!-- Couches studio 3 vues (fallback propre tant qu'aucun .glb ou séquence 36 frames n'est branché) -->
-          <div class="hero-stage__3d" id="hero-3d-rig">
-            <img
-              id="hero-car-front"
-              class="hero-car-img is-visible"
-              src="assets/images/hero-cayenne-front.webp"
-              alt="Porsche Cayenne Bleu Nuit Métallisé"
-              width="1344"
-              height="756"
-              fetchpriority="high"
-              decoding="async"
-              draggable="false"
-            />
-            <img
-              id="hero-car-side"
-              class="hero-car-img"
-              src="assets/images/hero-cayenne-side.webp"
-              alt="Porsche Cayenne — profil"
-              width="1344"
-              height="756"
-              decoding="async"
-              draggable="false"
-            />
-            <img
-              id="hero-car-detail"
-              class="hero-car-img"
-              src="assets/images/macro-rear-lightbar.webp"
-              alt="Porsche Cayenne — arrière"
-              width="1120"
-              height="700"
-              decoding="async"
-              draggable="false"
-            />
+      <!-- Couche éditoriale asymétrique -->
+      <div class="hero__content container">
+        <div class="hero__top">
+          <div class="hero__headline-block">
+            <span class="kicker kicker--light">Cannes · Service privé 24h/24</span>
+            <h1 class="hero__title">La Côte d'Azur mérite<br /><em>la bonne clé.</em></h1>
           </div>
-
-          <div class="hero-orbit-cue">
-            <!-- Affiché automatiquement en mode vrai 360° (.glb ou séquence 36 frames) -->
-            <div class="hero-360-label" id="hero-360-label" hidden>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                <path d="M21 12c0 2.76-4.03 5-9 5s-9-2.24-9-5c0-1.65 1.44-3.11 3.66-4.02" stroke-linecap="round"/>
-                <path d="M18.34 7.98C20.01 8.89 21 10.35 21 12" stroke-linecap="round"/>
-                <path d="M14 14.5L11.5 17L14 19.5" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              <span>Faites-la tourner</span>
-            </div>
-
-            <!-- Affiché en mode 3 vues studio (honnête, sobre et fluide) -->
-            <div class="hero-views-bar" id="hero-views-bar" role="tablist" aria-label="Angles studio">
-              <button type="button" class="hero-view-btn is-active" data-angle="0" role="tab" aria-selected="true">Trois-quarts</button>
-              <span class="hero-view-sep" aria-hidden="true">·</span>
-              <button type="button" class="hero-view-btn" data-angle="1" role="tab" aria-selected="false">Profil</button>
-              <span class="hero-view-sep" aria-hidden="true">·</span>
-              <button type="button" class="hero-view-btn" data-angle="2" role="tab" aria-selected="false">Détail</button>
+          <div class="hero__intro-block">
+            <p class="hero__lead" id="hero-vehicle-lead">
+              353 ch, quatre roues motrices et 772 L de coffre pour relier Cannes à Courchevel ou Monaco.
+            </p>
+            <div class="hero__view-controls">
+              <div class="hero-360-label" id="hero-360-label" hidden>
+                <span>Glissez pour pivoter à 360°</span>
+              </div>
+              <div class="hero-views-bar" id="hero-views-bar" role="tablist" aria-label="Angles studio">
+                <button type="button" class="hero-view-btn is-active" data-angle="0" role="tab" aria-selected="true">Trois-quarts</button>
+                <span aria-hidden="true">/</span>
+                <button type="button" class="hero-view-btn" data-angle="1" role="tab" aria-selected="false">Profil</button>
+                <span aria-hidden="true">/</span>
+                <button type="button" class="hero-view-btn" data-angle="2" role="tab" aria-selected="false">Détail</button>
+              </div>
             </div>
           </div>
         </div>
 
-        <div class="hero-fleet-bar">
-          <div class="hero-fleet-tabs" id="hero-fleet-tabs" role="tablist" aria-label="Choisir une voiture">
-            <div class="hero-fleet-indicator" id="hero-fleet-indicator" aria-hidden="true"></div>
+        <div class="hero__dock">
+          <div class="hero__tabs" id="hero-fleet-tabs" role="tablist" aria-label="Choisir un modèle"></div>
+          <div class="hero__dock-cta">
+            <button type="button" class="btn-light" id="hero-reserve-btn">
+              Configurer la Cayenne
+            </button>
+            <a href="#collection" class="hero__scroll-link">Visiter le garage ↓</a>
           </div>
-          <button type="button" class="hero-reserve-btn" id="hero-reserve-btn">
-            Je réserve la Cayenne
-          </button>
         </div>
       </div>
+    </section>
 
-      <div class="hero-below-bar">
-        <a href="#flotte" class="hero-below-link">
-          Ou entrez au garage pour les voir toutes les trois
-        </a>
+    <!-- =========================================================
+         CHAPITRE 2 — L'ENGAGEMENT JPRESTIGE (ASYMÉTRIQUE)
+         ========================================================= -->
+    <section class="ethos section-pad" id="engagement" data-topbar-theme="light">
+      <div class="container">
+        <div class="ethos__grid">
+          <div class="ethos__copy">
+            <span class="kicker">Notre maison</span>
+            <h2 class="display-title">
+              Aucun intermédiaire entre <em>notre garage</em> et votre arrivée.
+            </h2>
+            <p class="ethos__body">
+              Basés Chemin des Arbousiers à Cannes, nous préparons nous-mêmes chacun de nos trois véhicules. Pas de surbooking, pas de substitution en dernière minute au comptoir : la voiture confirmée par message est celle qui vous attend, réservoir plein, au terminal ou devant votre hôtel.
+            </p>
+          </div>
+
+          <div class="ethos__metrics" id="ethos-metrics">
+            <!-- Injecté depuis site.config.js -->
+          </div>
+        </div>
       </div>
     </section>
 
     <!-- =========================================================
-         2. MANIFESTE
+         CHAPITRE 3 — OUVERTURE DU GARAGE DE CANNES AU SCROLL
          ========================================================= -->
-    <section class="manifesto-section" id="manifesto" data-nav-theme="light">
-      <div class="container container--narrow">
-        <p class="manifesto-text" id="manifesto-text"></p>
-      </div>
-    </section>
-
-    <!-- =========================================================
-         3. LE GARAGE AU SCROLL
-         ========================================================= -->
-    <section class="garage-scroll-section" id="flotte" data-nav-theme="light">
+    <section class="garage-section" id="collection" data-topbar-theme="light">
       <div class="garage-pin" id="garage-pin">
-        <h2 class="section-title section-title--center">Entrez. Elles sont garées là.</h2>
+        <div class="garage-head container">
+          <div>
+            <span class="kicker">01 · Le parc de Cannes</span>
+            <h2 class="display-title display-title--sm">Chemin des Arbousiers, <em>le matin.</em></h2>
+          </div>
+          <div class="garage-tabs" id="garage-model-pills" role="tablist" aria-label="Modèles garés"></div>
+        </div>
 
         <div class="garage-viewport" id="garage-viewport">
-          <div class="garage-interior-layer" id="garage-interior-layer">
+          <div class="garage-interior-layer">
             <img
               src="assets/images/garage-interior-wide.webp"
-              alt="Garage JPrestige à Cannes"
+              alt="Intérieur du garage JPrestige à Cannes — Classe E, CLE Cabriolet et Porsche Cayenne"
               class="garage-interior-img"
               id="garage-interior-img"
               width="1344"
@@ -198,7 +217,7 @@
             </div>
             <img
               src="assets/images/garage-facade-frame.webp"
-              alt="Façade du garage JPrestige à Cannes"
+              alt="Façade ensoleillée JPrestige à Cannes"
               class="garage-facade-frame"
               width="1344"
               height="756"
@@ -207,93 +226,278 @@
           </div>
         </div>
 
-        <div class="garage-bottom-bar">
-          <div class="garage-model-pills" id="garage-model-pills" role="tablist" aria-label="Voitures du garage"></div>
+        <div class="garage-foot container">
           <p class="garage-caption" id="garage-caption">
-            Derrière cette porte, les trois voitures du site. Descendez, elle se lève.
+            Trois places préparées chaque matin avant les premiers départs. Faites défiler pour ouvrir.
           </p>
-          <div class="garage-price-cta">
-            <span class="garage-price-val" id="garage-price-val"></span>
-            <button type="button" class="btn-navy btn-sm is-hidden" id="garage-take-btn">Je prends la Classe E</button>
+          <div class="garage-action">
+            <span class="garage-price" id="garage-price-val"></span>
+            <button type="button" class="btn-dark btn-sm is-hidden" id="garage-take-btn">Configurer ce modèle</button>
           </div>
         </div>
       </div>
     </section>
 
     <!-- =========================================================
-         4. AIDE AU CHOIX & PROFILS COTÉS
+         CHAPITRE 4 — CONFIGURATEUR DE SÉJOUR UNIFIÉ
+         (Profil coté + Paliers & curseur + Chauffeur + Fiche technique)
          ========================================================= -->
-    <section class="usage-section section-pad" id="usage" data-nav-theme="light">
+    <section class="configurator section-pad" id="simulateur" data-topbar-theme="light">
       <div class="container">
-        <h2 class="section-title">Vous allez où, avec qui ?</h2>
-
-        <div class="scenario-pills" id="scenario-pills" role="tablist" aria-label="Usage prévu"></div>
-
-        <div class="blueprint-stage" id="blueprint-stage">
-          <div class="blueprint-height-dim" aria-hidden="true">
-            <span class="dim-cap"></span>
-            <span class="dim-line"></span>
-            <span class="dim-label" id="dim-height-label">1,47 m</span>
-            <span class="dim-line"></span>
-            <span class="dim-cap"></span>
+        <div class="section-head">
+          <div>
+            <span class="kicker">02 · Simulateur &amp; fiche technique</span>
+            <h2 class="display-title">Composez votre séjour <em>au tarif juste.</em></h2>
           </div>
-
-          <div class="blueprint-car-frame">
-            <img
-              id="blueprint-car-img"
-              src="assets/images/profile-classee.webp"
-              alt="Profil Mercedes-Benz Classe E"
-              class="blueprint-car-img"
-              width="1344"
-              height="756"
-              loading="lazy"
-              decoding="async"
-            />
-          </div>
-
-          <div class="blueprint-length-dim" aria-hidden="true">
-            <span class="dim-cap-v"></span>
-            <span class="dim-line-h"></span>
-            <span class="dim-label" id="dim-length-label">4,95 m</span>
-            <span class="dim-line-h"></span>
-            <span class="dim-cap-v"></span>
+          <div class="driver-switch" role="group" aria-label="Mode de conduite">
+            <button type="button" class="driver-switch__btn is-active" id="mode-self-btn" aria-pressed="true">Conduite libre</button>
+            <button type="button" class="driver-switch__btn" id="mode-chauffeur-btn" aria-pressed="false">Avec chauffeur (+350 €/j)</button>
           </div>
         </div>
 
-        <div class="usage-details-grid">
-          <div class="usage-pitch-col">
-            <p class="usage-pitch" id="usage-pitch"></p>
-            <button type="button" class="btn-navy" id="usage-cta-btn">
-              Choisir la Classe E · 250 € par jour →
-            </button>
+        <!-- Sélecteur de modèle + paliers de durée -->
+        <div class="configurator__controls">
+          <div class="model-strip" id="config-model-tabs" role="tablist" aria-label="Modèle à simuler"></div>
+          <div class="preset-strip" id="duration-presets" role="group" aria-label="Durées courantes"></div>
+        </div>
+
+        <!-- Scène principale 2 colonnes : Profil coté à gauche, Devis & Fiche à droite -->
+        <div class="configurator__stage">
+          <div class="configurator__visual">
+            <div class="blueprint-box">
+              <div class="blueprint-dim-y" aria-hidden="true">
+                <span class="dim-tick"></span>
+                <span class="dim-bar"></span>
+                <span class="dim-val" id="dim-height-label">1,70 m</span>
+                <span class="dim-bar"></span>
+                <span class="dim-tick"></span>
+              </div>
+              <div class="blueprint-img-wrap">
+                <img
+                  id="blueprint-car-img"
+                  src="assets/images/profile-cayenne.webp"
+                  alt="Profil Porsche Cayenne"
+                  class="blueprint-car-img"
+                  width="1344"
+                  height="756"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <div class="blueprint-dim-x" aria-hidden="true">
+                <span class="dim-tick-v"></span>
+                <span class="dim-bar-h"></span>
+                <span class="dim-val" id="dim-length-label">4,93 m</span>
+                <span class="dim-bar-h"></span>
+                <span class="dim-tick-v"></span>
+              </div>
+            </div>
+
+            <!-- Curseur fin de durée -->
+            <div class="duration-slider-bar">
+              <div class="duration-slider-bar__meta">
+                <span>Ajuster au jour près</span>
+                <strong id="slider-days-label">3 jours</strong>
+              </div>
+              <div class="duration-slider-bar__row">
+                <button type="button" class="step-circle" id="days-minus" aria-label="Retirer un jour">−</button>
+                <input type="range" id="days-slider" class="range-input" min="1" max="30" value="3" aria-label="Nombre de jours" />
+                <button type="button" class="step-circle" id="days-plus" aria-label="Ajouter un jour">+</button>
+              </div>
+            </div>
+
+            <p class="configurator__pitch" id="config-pitch"></p>
           </div>
-          <dl class="usage-specs-list" id="usage-specs-list"></dl>
+
+          <div class="configurator__panel">
+            <div class="quote-box">
+              <div class="quote-box__top">
+                <div>
+                  <span class="quote-box__model" id="quote-model-name">Porsche Cayenne</span>
+                  <span class="quote-box__sub" id="quote-unit-rate">900 € par jour · 600 km inclus</span>
+                </div>
+                <strong class="quote-box__total" id="quote-total">2 700 €</strong>
+              </div>
+
+              <dl class="spec-grid" id="config-specs"></dl>
+
+              <div class="quote-box__foot">
+                <button type="button" class="btn-dark btn-block" id="config-book-btn">
+                  Demander ce créneau
+                </button>
+                <span class="quote-box__caution" id="quote-caution-note">
+                  Pré-autorisation de caution : 5 000 € · Âge minimum : 28 ans
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tableau comparatif rapide des 3 modèles pour la durée choisie -->
+        <div class="fleet-compare" id="fleet-compare"></div>
+
+        <!-- Conditions incluses / en option -->
+        <div class="terms-strip">
+          <div>
+            <h3>Inclus dans chaque départ</h3>
+            <ul>
+              <li>Préparation intérieure et extérieure avant remise</li>
+              <li>200 km par journée (cumulables sur tout le séjour)</li>
+              <li>État des lieux contradictoire au départ et au retour</li>
+              <li>Livraison offerte à Cannes, sur la Croisette et aux ports</li>
+            </ul>
+          </div>
+          <div>
+            <h3>À prévoir selon votre séjour</h3>
+            <ul>
+              <li>Carburant : restitution au même niveau qu'au départ</li>
+              <li>Option chauffeur privé (+ 350 € par jour)</li>
+              <li>Livraison hors Cannes (Cap d'Antibes, Nice, Monaco)</li>
+              <li>Empreinte de caution bancaire, levée dès le retour</li>
+            </ul>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- =========================================================
-         5. GALERIE DÉTAILS (« APPROCHEZ-VOUS. »)
+         CHAPITRE 5 — GALERIE NOCTURNE ASYMÉTRIQUE
          ========================================================= -->
-    <section class="macro-section section-pad" id="details" data-nav-theme="dark">
+    <section class="gallery-dark section-pad" id="matieres" data-topbar-theme="dark">
       <div class="container">
-        <h2 class="section-title section-title--light macro-title">Approchez-vous.</h2>
-        <div class="macro-grid" id="macro-grid"></div>
+        <div class="gallery-dark__head">
+          <span class="kicker kicker--light">03 · Finitions</span>
+          <h2 class="display-title display-title--light">
+            Soin d'atelier le jour,<br /><em>signatures lumineuses</em> la nuit.
+          </h2>
+        </div>
+
+        <div class="editorial-mosaic" id="editorial-mosaic"></div>
       </div>
     </section>
 
     <!-- =========================================================
-         6. VUE CONDUCTEUR (« OÙ ALLEZ-VOUS D'ABORD ? »)
+         CHAPITRE 6 — CONCIERGERIE : LIVRAISON & PROTOCOLE DE REMISE
          ========================================================= -->
-    <section class="cockpit-section section-pad" id="trajet" data-nav-theme="light">
+    <section class="concierge section-pad" id="conciergerie" data-topbar-theme="light">
       <div class="container">
-        <h2 class="section-title cockpit-title">Où allez-vous d'abord ?</h2>
+        <div class="section-head">
+          <div>
+            <span class="kicker">04 · Conciergerie &amp; livraison</span>
+            <h2 class="display-title">De votre passerelle<br /><em>jusqu'au terminal privé.</em></h2>
+          </div>
+        </div>
 
-        <div class="cockpit-frame" id="cockpit-frame">
+        <div class="concierge-map-grid">
+          <div class="riviera-map">
+            <svg viewBox="0 0 800 500" class="riviera-svg" role="img" aria-label="Carte des zones de livraison de Cannes à Monaco">
+              <rect width="800" height="500" fill="#CFD9DE" />
+              <path
+                d="M0,0 L800,0 L800,155 C765,162 728,158 692,165 C660,170 645,192 615,202 C578,214 548,232 515,246 C480,260 445,274 426,300 C414,316 392,312 385,292 C376,268 354,282 332,306 C305,335 280,342 252,334 C228,327 212,314 185,320 C145,330 105,365 55,392 L0,410 Z"
+                fill="#EAE4D9"
+              />
+              <path d="M235,382 C252,374 282,376 294,386 C290,396 260,400 238,393 Z" fill="#E6E0D5" />
+              <path d="M248,408 C260,404 278,406 284,413 C276,419 256,419 248,413 Z" fill="#E6E0D5" />
+
+              <g stroke="#F8F5EF" stroke-linecap="round" fill="none" opacity="0.88">
+                <path d="M-10,255 C95,215 195,180 310,165 C430,150 560,130 685,112 C735,105 775,98 815,92" stroke-width="4.5" />
+                <path d="M20,378 C110,338 195,305 268,318 C320,326 365,284 405,294 C448,262 512,235 588,200 C650,174 715,152 790,145" stroke-width="3" />
+                <path d="M168,215 L216,315 M178,220 L290,170 M352,162 L408,296 M518,136 L536,226 M610,122 L620,196 M686,112 L688,150" stroke-width="2" />
+                <path d="M150,255 L265,255 M165,282 L278,282 M212,240 L212,315 M252,242 L252,322" stroke-width="1" opacity="0.6" />
+                <path d="M495,175 L595,175 M505,198 L600,198 M555,148 L555,222 M580,142 L580,206" stroke-width="1" opacity="0.6" />
+              </g>
+
+              <g transform="translate(520, 234) rotate(-22)" opacity="0.6">
+                <rect x="-26" y="-3" width="56" height="4.5" rx="2" fill="#5A5852" />
+                <rect x="-20" y="5" width="44" height="3" rx="1.5" fill="#5A5852" opacity="0.55" />
+              </g>
+
+              <path id="riviera-route-line" d="M168,215 Q216,255 240,315" fill="none" stroke="#9A5B32" stroke-width="2" stroke-dasharray="5 5" opacity="0" />
+
+              <text x="108" y="454" fill="#6F838F" font-size="13" font-family="DM Sans, sans-serif">Mer Méditerranée</text>
+              <text x="458" y="346" fill="#6F838F" font-size="12" font-family="DM Sans, sans-serif">Baie des Anges</text>
+            </svg>
+            <div class="riviera-map-pins" id="riviera-map-pins"></div>
+          </div>
+
+          <div class="concierge-map-panel">
+            <div class="pickup-list" id="pickup-pills" role="tablist" aria-label="Zones de livraison"></div>
+            <div class="pickup-card">
+              <div class="pickup-card__meta">
+                <span id="pickup-address">12 Chemin des Arbousiers, 06400 Cannes</span>
+                <strong id="pickup-fee-badge">Sans supplément</strong>
+              </div>
+              <p id="pickup-desc"></p>
+              <button type="button" class="btn-dark" id="pickup-cta-btn">Choisir ce point de remise</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Protocole de contrôle contradictoire -->
+        <div class="protocol-grid">
+          <div class="protocol-copy">
+            <span class="kicker">Protocole de remise</span>
+            <h3 class="display-title display-title--sm">
+              Un contrôle clair, <em>à l'aller comme au retour.</em>
+            </h3>
+            <div class="protocol-list">
+              <div>
+                <h4>Confirmation nominative</h4>
+                <p>Modèle exact, teinte, kilométrage inclus et lieu de rendez-vous sont confirmés par écrit avant tout déplacement.</p>
+              </div>
+              <div>
+                <h4>Relevé partagé sur place</h4>
+                <p>Nous faisons ensemble le tour complet du véhicule en pleine lumière : carrosserie, jantes, vitrage et niveau de carburant.</p>
+              </div>
+              <div>
+                <h4>Caution levée immédiatement</h4>
+                <p>Au retour, nous reprenons la même fiche. Si l'état correspond, l'empreinte bancaire est annulée devant vous.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="protocol-diagram">
+            <div class="protocol-diagram__head">
+              <span>Points relevés ensemble</span>
+              <strong id="inspection-point-title">Bouclier &amp; optiques</strong>
+            </div>
+            <div class="topdown-stage" id="topdown-stage">
+              <img
+                src="assets/images/topdown-cayenne.webp"
+                alt="Plan zénithal de contrôle Porsche Cayenne"
+                class="topdown-img"
+                width="864"
+                height="1152"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+            <p class="protocol-diagram__note" id="inspection-point-desc"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         CHAPITRE 7 — CARNET DE ROUTES DEPUIS CANNES
+         ========================================================= -->
+    <section class="routes section-pad" id="itineraires" data-topbar-theme="light">
+      <div class="container">
+        <div class="routes__head">
+          <div>
+            <span class="kicker">05 · Carnet de routes</span>
+            <h2 class="display-title">Six échappées <em>à moins d'un plein</em> de Cannes.</h2>
+          </div>
+          <span class="routes__fuel-pill" id="dest-fuel-value"></span>
+        </div>
+
+        <div class="routes__tabs" id="destination-pills" role="tablist" aria-label="Itinéraires au départ de Cannes"></div>
+
+        <div class="routes__cockpit">
           <img
             src="assets/images/cockpit-pov.webp"
-            alt="Vue depuis le volant face à la Corniche d'Or"
-            class="cockpit-img"
+            alt="Poste de conduite face à la Corniche d'Or"
+            class="routes__cockpit-img"
             width="1344"
             height="756"
             loading="lazy"
@@ -307,257 +511,52 @@
           </div>
         </div>
 
-        <div class="destination-bar">
-          <div class="destination-pills" id="destination-pills" role="tablist" aria-label="Destinations"></div>
-          <div class="destination-readout">
-            <p class="dest-summary" id="dest-summary"></p>
-            <span class="dest-fuel-value" id="dest-fuel-value"></span>
-          </div>
-        </div>
-      </div>
-    </section>
+        <p class="routes__note" id="dest-summary"></p>
 
-    <!-- =========================================================
-         7. INTERLUDE CORNICHE D'OR
-         ========================================================= -->
-    <section class="corniche-section section-pad-sm" id="corniche" data-nav-theme="light">
-      <div class="container">
-        <div class="corniche-header">
-          <h2 class="section-title">Dimanche, Corniche d'Or.</h2>
-          <p class="corniche-caption">
-            Les roches rouges de l'Estérel à gauche, la mer à droite, quarante kilomètres de côte.
-          </p>
-        </div>
-        <div class="corniche-media-wrap">
-          <img
-            src="assets/images/corniche-beauty.webp"
-            alt="Porsche Cayenne sur la Corniche d'Or"
-            class="corniche-img"
-            id="corniche-img"
-            width="1344"
-            height="756"
-            loading="lazy"
-            decoding="async"
-          />
-        </div>
-      </div>
-    </section>
-
-    <!-- =========================================================
-         8. ÉTAT DES LIEUX
-         ========================================================= -->
-    <section class="inspection-section section-pad" id="inspection" data-nav-theme="light">
-      <div class="container">
-        <div class="inspection-grid">
-          <div class="inspection-copy">
-            <h2 class="section-title">Rien ne se signe avant d'avoir fait le tour.</h2>
-
-            <ol class="process-steps">
-              <li class="process-step">
-                <h3>Vous réservez ici</h3>
-                <p>
-                  Choisissez la voiture, les dates et le lieu. La demande part sur WhatsApp. On vous confirme la voiture exacte et son prix.
-                </p>
-              </li>
-              <li class="process-step">
-                <h3>On fait le tour ensemble</h3>
-                <p>
-                  On regarde la voiture avec vous. Chaque marque est notée sur la fiche avant votre signature. Prévoyez votre permis, votre pièce d'identité et votre carte de caution.
-                </p>
-              </li>
-              <li class="process-step">
-                <h3>Même tour au retour</h3>
-                <p>
-                  On reprend la même fiche. Si rien n'a changé, la caution est libérée devant vous.
-                </p>
-              </li>
-            </ol>
-          </div>
-
-          <div class="inspection-card">
-            <div class="inspection-card__head">
-              <h3>État des lieux</h3>
-              <span class="inspection-active-label" id="inspection-point-title">Pare-chocs et phares</span>
-            </div>
-
-            <div class="topdown-stage" id="topdown-stage">
-              <img
-                src="assets/images/topdown-cayenne.webp"
-                alt="Vue de dessus de la Porsche Cayenne"
-                class="topdown-img"
-                width="864"
-                height="1152"
-                loading="lazy"
-                decoding="async"
-              />
-            </div>
-
-            <p class="inspection-note" id="inspection-point-desc">
-              Optiques avant, capot et pare-chocs relevés ensemble avant le départ.
-            </p>
-
-            <div class="inspection-card__foot">
-              <span>Signature du client</span>
-              <span>Caution rendue</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- =========================================================
-         9. CALCULATEUR DE TARIFS
-         ========================================================= -->
-    <section class="pricing-section section-pad" id="tarifs" data-nav-theme="light">
-      <div class="container">
-        <div class="pricing-header">
-          <h2 class="section-title">Combien de jours<br />la gardez-vous ?</h2>
-          <p class="pricing-hint">
-            Glissez, le total suit. La semaine et le mois reviennent moins cher par jour.
-          </p>
-        </div>
-
-        <div class="slider-wrap">
-          <button type="button" class="slider-step-btn" id="days-minus" aria-label="Retirer un jour">−</button>
-          <div class="slider-track-box">
-            <div class="slider-bubble" id="slider-bubble">3 jours</div>
-            <input
-              type="range"
-              id="days-slider"
-              class="days-slider"
-              min="1"
-              max="30"
-              value="3"
-              aria-label="Nombre de jours"
+        <!-- Planche panoramique Estérel -->
+        <figure class="esterel-feature">
+          <div class="esterel-feature__media">
+            <img
+              src="assets/images/corniche-beauty.webp"
+              alt="Porsche Cayenne Bleu Nuit sur la Corniche d'Or face à la Méditerranée"
+              class="esterel-feature__img"
+              id="corniche-img"
+              width="1344"
+              height="756"
+              loading="lazy"
+              decoding="async"
             />
-            <div class="slider-ticks" aria-hidden="true">
-              <span>1</span>
-              <span>7</span>
-              <span>14</span>
-              <span>21</span>
-              <span>30</span>
-            </div>
           </div>
-          <button type="button" class="slider-step-btn" id="days-plus" aria-label="Ajouter un jour">+</button>
-        </div>
-
-        <div class="pricing-rows" id="pricing-rows"></div>
-
-        <div class="pricing-transparency-grid">
-          <div class="transparency-col">
-            <h3>Dans le prix</h3>
-            <ul>
-              <li>Une voiture lavée et contrôlée avec vous</li>
-              <li>200 km par jour inclus</li>
-              <li>L'état des lieux au départ et au retour</li>
-              <li>La remise des clés au garage ou à Cannes</li>
-            </ul>
-          </div>
-
-          <div class="transparency-col">
-            <h3>À prévoir en plus</h3>
-            <ul>
-              <li>Le carburant : vous rendez au même niveau</li>
-              <li>Le chauffeur, si vous en voulez un (+ 350 € / j)</li>
-              <li>La remise hors de Cannes</li>
-              <li>La caution, libérée au retour</li>
-            </ul>
-          </div>
-
-          <button type="button" class="chauffeur-card" id="chauffeur-toggle-card" aria-pressed="false">
-            <div class="chauffeur-card__text">
-              <strong id="chauffeur-card-title">Vous prenez le volant</strong>
-              <span id="chauffeur-card-sub">Touchez pour demander un chauffeur</span>
-            </div>
-            <span class="toggle-switch" aria-hidden="true">
-              <span class="toggle-switch__thumb"></span>
-            </span>
-          </button>
-        </div>
+          <figcaption class="esterel-feature__cap">
+            <strong>L'Estérel à l'aube, avant le trafic.</strong>
+            <span>Quarante kilomètres entre les roches rouges et la Méditerranée, à vingt minutes du garage.</span>
+          </figcaption>
+        </figure>
       </div>
     </section>
 
     <!-- =========================================================
-         10. CARTE DE REMISE (« ON VOUS ATTEND OÙ ? »)
+         CHAPITRE 8 — QUESTIONS PRATIQUES & DEMANDE DE DISPONIBILITÉ
          ========================================================= -->
-    <section class="map-section section-pad" id="livraison" data-nav-theme="light">
-      <div class="container">
-        <div class="map-layout">
-          <div class="riviera-map-card" id="riviera-map-card">
-            <svg viewBox="0 0 800 500" class="riviera-svg" role="img" aria-label="Carte de la Côte d'Azur de Cannes à Monaco">
-              <rect width="800" height="500" fill="#B6D3E8" />
-              <path
-                d="M0,0 L800,0 L800,155 C765,162 728,158 692,165 C660,170 645,192 615,202 C578,214 548,232 515,246 C480,260 445,274 426,300 C414,316 392,312 385,292 C376,268 354,282 332,306 C305,335 280,342 252,334 C228,327 212,314 185,320 C145,330 105,365 55,392 L0,410 Z"
-                fill="#E3ECF3"
-              />
-              <path d="M235,382 C252,374 282,376 294,386 C290,396 260,400 238,393 Z" fill="#E0EAF2" />
-              <path d="M248,408 C260,404 278,406 284,413 C276,419 256,419 248,413 Z" fill="#E0EAF2" />
-
-              <g stroke="#F5F9FC" stroke-linecap="round" fill="none" opacity="0.82">
-                <path d="M-10,255 C95,215 195,180 310,165 C430,150 560,130 685,112 C735,105 775,98 815,92" stroke-width="4.5" />
-                <path d="M20,378 C110,338 195,305 268,318 C320,326 365,284 405,294 C448,262 512,235 588,200 C650,174 715,152 790,145" stroke-width="3" />
-                <path d="M168,215 L216,315 M178,220 L290,170 M352,162 L408,296 M518,136 L536,226 M610,122 L620,196 M686,112 L688,150" stroke-width="2" />
-                <path d="M150,255 L265,255 M165,282 L278,282 M212,240 L212,315 M252,242 L252,322" stroke-width="1.1" opacity="0.6" />
-                <path d="M495,175 L595,175 M505,198 L600,198 M555,148 L555,222 M580,142 L580,206" stroke-width="1.1" opacity="0.6" />
-              </g>
-
-              <g transform="translate(520, 234) rotate(-22)" opacity="0.68">
-                <rect x="-26" y="-3" width="56" height="4.5" rx="2" fill="#466789" />
-                <rect x="-20" y="5" width="44" height="3" rx="1.5" fill="#466789" opacity="0.6" />
-              </g>
-
-              <path id="riviera-route-line" d="M168,215 Q216,255 240,315" fill="none" stroke="#1D477A" stroke-width="1.8" stroke-dasharray="5 5" opacity="0" />
-
-              <text x="110" y="452" fill="#5D82A1" font-size="14" font-weight="400" font-family="Plus Jakarta Sans, sans-serif">Mer Méditerranée</text>
-              <text x="458" y="346" fill="#5D82A1" font-size="12" font-weight="400" font-family="Plus Jakarta Sans, sans-serif">Baie des Anges</text>
-            </svg>
-
-            <div class="riviera-map-pins" id="riviera-map-pins"></div>
-          </div>
-
-          <div class="map-controls-col">
-            <h2 class="section-title">On vous attend où ?</h2>
-            <div class="pickup-pills" id="pickup-pills" role="tablist" aria-label="Lieux de remise"></div>
-
-            <div class="pickup-detail-box">
-              <div class="pickup-meta-row">
-                <span class="pickup-address" id="pickup-address">12 Chemin des Arbousiers, 06400 Cannes</span>
-                <span class="pickup-fee" id="pickup-fee-badge">Inclus</span>
-              </div>
-              <p class="pickup-desc" id="pickup-desc"></p>
-              <button type="button" class="btn-navy" id="pickup-cta-btn">Je la récupère au garage</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- =========================================================
-         11. FAQ (« AVANT DE SIGNER »)
-         ========================================================= -->
-    <section class="faq-section section-pad" id="faq" data-nav-theme="light">
+    <section class="faq-section section-pad-sm" id="questions" data-topbar-theme="light">
       <div class="container">
         <div class="faq-grid">
-          <div class="faq-sticky-col">
-            <h2 class="section-title">Avant de signer</h2>
+          <div class="faq-sticky">
+            <span class="kicker">06 · Informations pratiques</span>
+            <h2 class="display-title display-title--sm">Conditions <em>sans zone d'ombre.</em></h2>
           </div>
           <div class="faq-list" id="faq-list"></div>
         </div>
       </div>
     </section>
 
-    <!-- =========================================================
-         12. CLÔTURE & RÉSERVATION
-         ========================================================= -->
-    <section class="booking-section section-pad" id="reserver" data-nav-theme="light">
+    <section class="booking section-pad" id="demande" data-topbar-theme="light">
       <div class="container">
-        <h2 class="section-title booking-headline">La porte est ouverte.</h2>
-
-        <div class="exit-media-wrap">
+        <div class="booking__visual-wrap">
           <img
             src="assets/images/garage-exit-open.webp"
-            alt="Porsche Cayenne vue de dos face à la sortie du garage"
-            class="exit-img"
+            alt="Porsche Cayenne prête au départ face à la Méditerranée"
+            class="booking__visual"
             id="exit-img"
             width="1344"
             height="756"
@@ -566,54 +565,71 @@
           />
         </div>
 
-        <div class="booking-grid">
-          <form class="natural-form" id="booking-form" novalidate>
-            <p class="natural-sentence">
-              <span>Je réserve la</span>
-              <span class="inline-select-wrap">
-                <select id="form-vehicle" aria-label="Voiture"></select>
-              </span>
-              <span>du</span>
-              <span class="inline-date-field" id="start-date-field">
-                <span class="inline-date-display" id="form-start-display">choisir</span>
-                <input type="date" id="form-start-date" aria-label="Date de départ" />
-              </span>
-              <br class="hide-sm" />
-              <span>au</span>
-              <span class="inline-date-field" id="end-date-field">
-                <span class="inline-date-display" id="form-end-display">choisir</span>
-                <input type="date" id="form-end-date" aria-label="Date de retour" />
-              </span>
-              <span>, à récupérer</span>
-              <span class="inline-select-wrap">
-                <select id="form-pickup" aria-label="Lieu de remise"></select>
-              </span>
-              <span>,</span>
-              <br class="hide-sm" />
-              <span class="inline-select-wrap">
-                <select id="form-chauffeur" aria-label="Chauffeur">
-                  <option value="no">sans chauffeur</option>
-                  <option value="yes">avec chauffeur</option>
+        <div class="booking__head">
+          <span class="kicker">07 · Conciergerie directe</span>
+          <h2 class="display-title">Votre voiture vous attend,<br /><em>réservoir plein.</em></h2>
+        </div>
+
+        <div class="booking__grid">
+          <!-- Vrai formulaire de conciergerie structuré (zéro phrase à trous) -->
+          <form class="concierge-form" id="booking-form" novalidate>
+            <div class="form-row form-row--2">
+              <div class="field">
+                <label for="form-vehicle">Véhicule souhaité</label>
+                <select id="form-vehicle"></select>
+              </div>
+              <div class="field">
+                <label for="form-chauffeur">Formule</label>
+                <select id="form-chauffeur">
+                  <option value="no">Conduite libre</option>
+                  <option value="yes">Avec chauffeur privé (+ 350 €/j)</option>
                 </select>
-              </span>
-              <span>,</span>
-              <br class="hide-sm" />
-              <span>pour</span>
-              <span class="inline-select-wrap">
-                <select id="form-scope" aria-label="Trajet"></select>
-              </span>
-              <span>.</span>
-              <br />
-              <span>Je m'appelle</span>
-              <span class="inline-input-wrap">
-                <input type="text" id="form-name" placeholder="votre nom" autocomplete="name" aria-label="Votre nom" />
-              </span>
-              <span>.</span>
-            </p>
+              </div>
+            </div>
+
+            <div class="form-row form-row--2">
+              <div class="field">
+                <label for="form-start-date">Départ</label>
+                <div class="date-box" id="start-date-field">
+                  <span class="date-box__text" id="form-start-display">2 janvier</span>
+                  <input type="date" id="form-start-date" aria-label="Date de départ" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="form-end-date">Retour</label>
+                <div class="date-box" id="end-date-field">
+                  <span class="date-box__text" id="form-end-display">5 janvier</span>
+                  <input type="date" id="form-end-date" aria-label="Date de retour" />
+                </div>
+              </div>
+            </div>
+
+            <div class="form-row form-row--2">
+              <div class="field">
+                <label for="form-pickup">Lieu de remise</label>
+                <select id="form-pickup"></select>
+              </div>
+              <div class="field">
+                <label for="form-scope">Zone de déplacement</label>
+                <select id="form-scope"></select>
+              </div>
+            </div>
+
+            <div class="form-row form-row--2">
+              <div class="field">
+                <label for="form-name">Nom complet</label>
+                <input type="text" id="form-name" placeholder="Votre nom" autocomplete="name" />
+              </div>
+              <div class="field">
+                <label for="form-flight">N° de vol ou hôtel <span class="field__opt">(optionnel)</span></label>
+                <input type="text" id="form-flight" placeholder="Ex. AF7702 ou Hôtel Martinez" />
+              </div>
+            </div>
           </form>
 
-          <aside class="summary-card" aria-label="Récapitulatif">
-            <div class="summary-card__vehicle">
+          <!-- Devis en direct -->
+          <aside class="summary-card" aria-label="Estimation de votre location">
+            <div class="summary-card__head">
               <img id="summary-thumb" src="assets/images/profile-cayenne.webp" alt="" width="1344" height="756" loading="lazy" decoding="async" />
               <div>
                 <strong id="summary-model">Porsche Cayenne</strong>
@@ -623,42 +639,40 @@
 
             <dl class="summary-lines">
               <div>
-                <dt>Durée</dt>
-                <dd id="summary-duration">3 jours</dd>
+                <dt>Période</dt>
+                <dd id="summary-dates">2 janvier → 5 janvier</dd>
               </div>
               <div>
-                <dt>Kilométrage</dt>
-                <dd id="summary-km">600 km inclus</dd>
+                <dt>Durée · Kilométrage</dt>
+                <dd id="summary-duration">3 jours · 600 km inclus</dd>
               </div>
               <div>
                 <dt>Remise</dt>
-                <dd id="summary-pickup">Au garage</dd>
+                <dd id="summary-pickup">Garage Cannes</dd>
               </div>
               <div>
-                <dt>Chauffeur</dt>
-                <dd id="summary-chauffeur">Sans chauffeur</dd>
+                <dt>Conduite</dt>
+                <dd id="summary-chauffeur">Conduite libre</dd>
               </div>
               <div>
-                <dt>Caution</dt>
+                <dt>Empreinte de caution</dt>
                 <dd id="summary-caution">5 000 €</dd>
               </div>
             </dl>
 
-            <div class="summary-total-row">
-              <span>Estimation</span>
+            <div class="summary-total">
+              <span>Estimation TTC</span>
               <strong id="summary-total">2 700 €</strong>
             </div>
 
-            <a href="#" target="_blank" rel="noopener" class="btn-navy btn-block" id="btn-send-whatsapp">
-              Envoyer sur WhatsApp
+            <a href="#" target="_blank" rel="noopener" class="btn-dark btn-block" id="btn-send-whatsapp">
+              Confirmer sur WhatsApp
             </a>
-
-            <a href="#" class="btn-ghost-link" id="btn-send-email">
-              Ou par e-mail
+            <a href="#" class="btn-text-link" id="btn-send-email">
+              Transmettre la demande par e-mail
             </a>
-
-            <p class="summary-reassurance">
-              Rien d'engagé ici. Nous confirmons la voiture et le prix par retour de message.
+            <p class="summary-note">
+              Sans paiement en ligne. Réponse directe de l'équipe de Cannes.
             </p>
           </aside>
         </div>
@@ -666,28 +680,30 @@
     </section>
   </main>
 
-  <footer class="site-footer" data-nav-theme="light">
+  <footer class="footer" data-topbar-theme="light">
     <div class="container">
-      <div class="footer-grid">
-        <div class="footer-brand">
-          <strong>JPrestige</strong>
+      <div class="footer__grid">
+        <div>
+          <span class="footer__brand">JPrestige</span>
+          <p class="footer__tagline">Location automobile &amp; conciergerie privée · Cannes.</p>
         </div>
-        <div class="footer-contact">
+        <div class="footer__col">
           <span>12 Chemin des Arbousiers, 06400 Cannes</span>
           <a href="tel:+33686157233">+33 (0)6 86 15 72 33</a>
           <a href="mailto:contact@jprestige.fr">contact@jprestige.fr</a>
         </div>
-        <div class="footer-links">
-          <a href="#flotte">Le garage</a>
-          <a href="#tarifs">Les tarifs</a>
-          <a href="#reserver">Réserver</a>
+        <div class="footer__col">
+          <a href="#collection">La collection</a>
+          <a href="#simulateur">Simulateur</a>
+          <a href="#conciergerie">Conciergerie</a>
+          <a href="#demande">Demander une disponibilité</a>
         </div>
       </div>
 
-      <details class="footer-credits">
-        <summary>Mentions et crédits</summary>
+      <details class="footer__legal">
+        <summary>Mentions légales et crédits</summary>
         <p>
-          JPrestige — 12 Chemin des Arbousiers, 06400 Cannes, France. Tarifs indicatifs incluant 200 km par jour. Les marques Mercedes-Benz et Porsche appartiennent à leurs propriétaires respectifs.
+          JPrestige — 12 Chemin des Arbousiers, 06400 Cannes, France. Service disponible 7j/7. Tarifs indicatifs TTC incluant 200 km/jour. Mercedes-Benz et Porsche sont des marques déposées appartenant à leurs propriétaires respectifs.
         </p>
       </details>
     </div>

@@ -4,7 +4,7 @@
  * Supporte automatiquement 3 modes par véhicule (configurés dans site.config.js) :
  *   1. "glb"       : Vraie 3D temps réel WebGL (Three.js + GLTFLoader + Draco + OrbitControls + Studio PMREM)
  *                    Actif dès qu'un fichier `model3d` (.glb) est défini et présent dans assets/models/.
- *   2. "sequence"  : Vraie rotation 360° pré-rendue sur <canvas> (méthode Lagune Auto / Apple :
+ *   2. "sequence"  : Vraie rotation 360° pré-rendue sur <canvas> (séquence turntable :
  *                    36 à 72 frames WebP dans assets/turntable/<id>/001.webp...036.webp).
  *   3. "studio"    : Fallback propre et fluide sur les 3 angles studio (Trois-quarts · Profil · Détail)
  *                    sans faux effet 360° cassé.
@@ -261,7 +261,7 @@ export class Hero360Engine {
   }
 
   // ==========================================================================
-  // MODE 2 — PRE-RENDERED 360° IMAGE SEQUENCE ON <canvas> (Apple / Lagune Auto)
+  // MODE 2 — PRE-RENDERED 360° IMAGE SEQUENCE ON <canvas> (36–72 WebP frames)
   // ==========================================================================
   async _tryLoadSequenceMode(vehicle) {
     const { count, pattern } = vehicle.turntable;
