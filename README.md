@@ -1,5 +1,7 @@
 # JPrestige Cannes — Showroom 3D
 
+[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/Abrahamtch/jprestige-cannes)
+
 Site vitrine immersif pour **JPrestige** (location de voitures à Cannes & Côte d'Azur).
 
 ## Aperçu
@@ -18,3 +20,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\server.ps1 -Port 3300
 ```
 
 Puis ouvrir `http://localhost:3300`.
+
+## Publier une mise à jour (GitHub → Netlify automatique)
+
+Une fois le dépôt relié au projet **jprestige-cannes** dans Netlify (Continuous Deployment sur la branche `main`), toute mise à jour se diffuse automatiquement en ligne en une seule commande :
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\publish.ps1 "Description de la modification"
+```
+
+Le script envoie uniquement les fichiers modifiés sur GitHub (`main`), ce qui déclenche automatiquement un déploiement atomique sur Netlify.

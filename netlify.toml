@@ -1,11 +1,35 @@
 [build]
   publish = "."
 
+[context.production]
+  publish = "."
+
+[context.deploy-preview]
+  publish = "."
+
+[context.branch-deploy]
+  publish = "."
+
+# Bloquer l'accès HTTP aux scripts locaux et fichiers de config
+[[redirects]]
+  from = "/*.ps1"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/netlify.toml"
+  to = "/404.html"
+  status = 404
+  force = true
+
+# Cache long terme sur les rendus 3D et visuels
 [[headers]]
   for = "/assets/images/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# En-têtes de sécurité globaux
 [[headers]]
   for = "/*"
   [headers.values]
